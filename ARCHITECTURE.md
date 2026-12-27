@@ -1,48 +1,65 @@
-# Architecture
+# Android architecture
 
-One Android module keeps the listener and UI in the same process. Kotlin domain functions own financial decisions. The listener checks the exact package name before a bounded parser extracts fields. Room serializes writes and exposes changes to lifecycle-aware Compose views. Store integer paisa and epoch milliseconds. Derive calendar boundaries in Asia/Kathmandu.
+Kharcha runs as one native Kotlin application with a Jetpack Compose interface. The activity and notification service share a process and a Hilt-provided ledger. All financial decisions, storage and reporting run on the device.
 
-Android owns listener binding. Recovery can only inspect still-active notifications. Permission, connection and a successful parse are separate facts. Confirmed entries alone contribute to totals. Keep fees separate from principal and never infer ownership from equal amounts.
+```mermaid
+flowchart TD
+    A["Android notification"] --> B{"Exact package and current profile?"}
+    B -->|No| C["Return before reading content"]
+    B -->|Yes| D["Screen and parse supported fields"]
+    D -->|Unsafe or unsupported| E["Discard"]
+    D -->|Recognized| F["Check receipts and transfer evidence"]
+    G["Local CSV preview"] -->|Confirm| F
+    H["Manual entry or correction"] --> I["Room transaction"]
+    F --> I
+    I --> J["SQLCipher ledger"]
+    J --> K["Review and history"]
+    J -->|Confirmed entries| L["Dashboard, analytics and PDF"]
+```
 
-## Application boundaries
+## Where to make a change
 
-- MainActivity sets the secure window flag and routes the picker result. KharchaModel owns the screen session, preferences, permission-independent capture state and ledger snapshot. No transaction object is placed in a navigation route.
-- Hilt provides one Ledger and a lazily opened SQLCipher Room database. The activity and service share the same process. Each write validates invariants in a Room transaction. Versioned schemas and migrations live in app/schemas and Database.kt.
-- The UI collects flows only while visible. Ledger snapshots include entries, detection timestamps and budgets. Calendar and group calculations run outside the main thread where possible. Grouped history uses lazy rows. The current implementation retains the full transaction list in memory.
-- DataStore holds setup completion, theme and lock delay. A verified session lives in memory. The application never serializes unlocked state. See [SECURITY.md](SECURITY.md) for the database secret and the boundary between screen locking and capture.
+| Responsibility | Source |
+| --- | --- |
+| Activity, session and navigation | [MainActivity](app/src/main/java/np/kharcha/MainActivity.kt) · [KharchaModel](app/src/main/java/np/kharcha/KharchaModel.kt) · [Navigation](app/src/main/java/np/kharcha/Navigation.kt) |
+| Source checks and parsing | [Capture](app/src/main/java/np/kharcha/Capture.kt) · [Parser](app/src/main/java/np/kharcha/Parser.kt) · [Entry](app/src/main/java/np/kharcha/Entry.kt) |
+| Encrypted data and migrations | [Vault](app/src/main/java/np/kharcha/Vault.kt) · [Database](app/src/main/java/np/kharcha/Database.kt) · [Room schemas](app/schemas) |
+| Replay handling and accounting | [Ledger](app/src/main/java/np/kharcha/Ledger.kt) · [Transfers](app/src/main/java/np/kharcha/Transfers.kt) · [Totals](app/src/main/java/np/kharcha/Totals.kt) · [Insights](app/src/main/java/np/kharcha/Insights.kt) |
+| Manual entries and batch actions | [Editor](app/src/main/java/np/kharcha/Correction.kt) · [History](app/src/main/java/np/kharcha/Browse.kt) · [BatchEdit](app/src/main/java/np/kharcha/BatchEdit.kt) |
+| Documents | [DocumentModel](app/src/main/java/np/kharcha/DocumentModel.kt) · [CSV](app/src/main/java/np/kharcha/StatementCsv.kt) · [Reconciliation](app/src/main/java/np/kharcha/Statements.kt) · [PDF](app/src/main/java/np/kharcha/Report.kt) |
+
+## Application and session
+
+The Kotlin namespace is `np.kharcha`. The release ID `np.kharcha.app` and debug ID `np.kharcha` give each installation separate app storage, notification grants and Keystore access. See [Decisions](DECISIONS.md) for the upgrade rationale.
+
+MainActivity sets a secure window and receives document results. KharchaModel owns the screen session, preferences, capture status and dashboard. Compose collects flows while visible. Room opens on an IO dispatcher. Most calendar and grouping work runs off the main thread. History uses lazy rows, but the current implementation holds the entire ledger snapshot in memory.
+
+DataStore holds setup status, theme and lock delay. A verified session lives in memory. A cold process must authenticate when locking is enabled. Routes carry entry IDs. Transaction objects stay in the ledger state. The [security guide](SECURITY.md) explains how background capture can continue while the interface is locked.
 
 ## Notification lifecycle
 
-The [eSewa listing](https://play.google.com/store/apps/details?id=com.f1soft.esewa) identifies com.f1soft.esewa. The [NIC ASIA listing](https://play.google.com/store/apps/details?id=com.f1soft.nicasiamobilebanking) identifies com.f1soft.nicasiamobilebanking. These validate identifiers only. Package-name filtering cannot prove who signed an installed app.
+Android binds the [notification listener](https://developer.android.com/reference/android/service/notification/NotificationListenerService). Both new and still-active notifications pass through the same checks. Only the current profile and the exact packages `com.f1soft.esewa` and `com.f1soft.nicasiamobilebanking` can reach the payload reader. Package matching does not verify a provider's signing certificate.
 
-Android binds the [listener](https://developer.android.com/reference/android/service/notification/NotificationListenerService). Both callbacks pass through Capture.receive, which rejects every other package before inspecting content and ignores other profiles. A process-level coroutine scope decouples parsing from the binder lifecycle. The connection callback retries still-active entries after service restart. On disconnection a rebind is requested only while access is granted.
+The parser bounds the input, screens the short preview separately, normalizes whitespace and Devanagari digits and distinguishes explicit fees and balances from principal. It drops unsafe or unsupported inputs. Ambiguous amounts go to Review. The app uses Android post time, so a delayed alert can fall in another reporting period.
 
-Parse a bounded title and body, screen the short preview separately, normalize whitespace and Devanagari digits, then distinguish explicit balance and fee labels from the principal. Unsupported or unsafe inputs produce no record. Review is a proposed interpretation, never a confirmed amount. Use Android post time as the observation timestamp. Provider posting delays can shift reporting dates.
+When disconnected, the service requests a rebind if access is still granted. Reconnection only exposes notifications still available to Android. Permission, connection and a successful detection are independent signals.
 
-## Persistence
+## Identity and correction
 
-Capture writes through Ledger, which opens the singleton Room instance on an IO dispatcher. One Room transaction owns both the unique receipt index and the financial entries, including separate charges and the latest successful post timestamp. Delete sets the receipt foreign key to null so active recovery cannot recreate the removed entry. A full data reset also removes receipts and category rules.
+One Room transaction writes the entry, charges, opaque replay markers and last detection time. A provider reference takes precedence over a notification identity. Debit, credit and fee receipts are distinct. Replaying an expanded notification can fill missing fields on an untouched entry. Conflicting amounts create a review candidate once per identity and disputed amount. An associated new fee also goes to Review.
 
-In the absence of a stable reference, a second same-source, same-direction, same-amount observation within 90 seconds with a compatible merchant enters review. Two different references or two different merchants remain separate. Ambiguous matches are intentionally visible. User edits compare the prior row to current storage inside the transaction before updating, protecting corrections from stale writers.
+If either reference is missing, another observation with the same source, direction, amount and compatible merchant within 90 seconds can enter Review. Different nonempty references stay independent. A deletion leaves the replay marker without a row reference. An explicit correction survives later replay.
 
-## Transfers and totals
+Manual entries have no provider event identity, leave detection status unchanged and never pair automatically. A source change is available only on manual entries. Selection stores the displayed rows in memory. Before a batch edit or deletion, the ledger compares every row with its saved version in chunks of 500 IDs inside one transaction. Any stale selection aborts the operation. A category change can teach a local merchant rule when the user opts in.
 
-Schema v2 links one outgoing and one incoming row. Match only opposite providers and directions with equal principal. Require a transfer cue and shared reference within ten minutes, or complementary cues on both legs within two minutes when references are unavailable. Reject conflicting references and require a single best partner from both perspectives. Preserve both entries for inspection. Changing the amount, date, type or status of one side, or deleting it, unlinks the pair and returns the other side to review.
+## Financial rules
 
-Spending includes confirmed payments and charges less refunds. Cash withdrawals reduce tracked cash flow separately because subsequent cash spending is unknown. Transfers contribute neither income nor expense. Net cash flow equals recorded income minus net spending and withdrawals. Negative net spending means recorded refunds exceeded purchases in the period.
+Store integer paisa and epoch milliseconds. Derive calendar boundaries in Asia/Kathmandu. A transfer needs opposite providers, opposite directions, equal principal and a unique best match from both sides. A shared reference and a transfer cue allow up to ten minutes. Without a shared reference, complementary cues must be within two minutes. Conflicting nonempty references prevent pairing.
 
-## Manual entries and selection
+Both legs remain in history. Changing one leg’s amount, date, type or status, or deleting it, unlinks the pair and returns the other leg to review. Only confirmed rows contribute to reports. Spending equals payments and charges less refunds. Net cash flow subtracts net spending and recorded cash withdrawals from income. Internal transfers contribute zero.
 
-Schema v4 distinguishes manual entries from imports and detections. Cash can be entered by hand or imported from a CSV. The provider collection remains fixed to eSewa and NIC ASIA. Manual input never marks a notification as seen, never infers a transfer and has no provider identity. Equal manual payments remain independent. Balance observation time survives a corrected transaction date.
+## Local documents
 
-Long press or use Select. The selection stores the displayed rows in process memory. Select all uses the filtered results. A batch verifies every selected row against Room inside one transaction, in chunks of at most 500 IDs. A stale row aborts the entire action. Original provider and reference metadata cannot be overwritten by editing. The optional source change is available for manual records only. Bulk replacement requires a confirmation, with untouched fields preserved. Individual and selected deletions require confirmation.
+Android's [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files) supplies one document URI. The authenticated UI starts the operation with the application resolver. An in-memory request survives a temporary lock and disappears on process death. The app never serializes the URI or preview.
 
-## Documents
-
-The Android [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files) returns a single document. The activity only records the result. The authenticated UI starts processing with the application resolver on an IO dispatcher. A view-model-owned state machine retains the request across the picker and screen lock, drops it on process death and prevents repeated taps. The preview and URI are never serialized.
-
-StatementCsv validates the bounded UTF-8 format described in [STATEMENTS.md](STATEMENTS.md). Ledger compares source-scoped identities against stored receipts and the file in chunks. It repeats that comparison inside the transaction that inserts a batch. CSV export writes portable identifiers and attaches replay markers to the original entries. Statement imports do not advance detection health. The PDF uses the same confirmed-entry metrics and Nepal calendar as Analytics. Android [PdfDocument](https://developer.android.com/reference/android/graphics/pdf/PdfDocument) renders it on the device.
-
-## Conflicting observations
-
-Source-scoped provider references take precedence over the notification identity, with distinct credit, debit and fee legs. A conflicting amount on an unchanged record creates a review candidate once per identity and disputed amount. The original row and its reference stay intact. A reused reference is omitted from the candidate to keep references unambiguous on export. An explicitly corrected or deleted row cannot be overwritten by the replay path. A notification expansion can fill missing balance, merchant, reference and category fields on an untouched record. A new fee on a disputed payment is held for review.
+CSV imports validate the [documented format](STATEMENTS.md) and compare identities against the file and ledger. Confirmation repeats the comparison in the insertion transaction. Export attaches portable identities to the original entries. A CSV import does not advance notification health. Android [PdfDocument](https://developer.android.com/reference/android/graphics/pdf/PdfDocument) draws a local report using the same period and confirmed-entry metrics as Analytics.

@@ -1,11 +1,17 @@
 ---
-name: Bug
-about: Report unexpected behavior with synthetic examples
+name: Bug report
+about: Describe unexpected behavior with a synthetic example
 ---
-Do not attach financial data, references, credentials or original notifications.
+Keep financial data, notifications, credentials, personal identifiers and device logs private. Report security concerns to the maintainer privately.
 
-## Android and Kharcha versions
+## Environment
 
-## Steps to reproduce
+Include Android version, device model, Kharcha version from Settings and whether this was the signed APK or Kharcha Dev.
 
-## Expected and actual behavior
+## Reproduction
+
+Give the shortest steps using invented merchants and NPR amounts. For tracking issues, include the access and listener states.
+
+## Expected and actual result
+
+Describe the difference. Only include screenshots from a synthetic test setup.

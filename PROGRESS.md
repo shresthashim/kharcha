@@ -1,6 +1,6 @@
 # Project status
 
-The first 15 pull requests are on `main`. The original stack concluded at [e89386f](https://github.com/shresthashim/kharcha/commit/e89386fd3d24b88dc4dc8db5cace155f562a897c). Each merge preserved the reviewed branch's file tree and commit history. The original README commit is [d50d4bc](https://github.com/shresthashim/kharcha/commit/d50d4bce3a6f2d875e6f2e455c4d1b32b5a36aa8).
+The original 15 pull requests reached `main` in dependency order, ending at [e89386f](https://github.com/shresthashim/kharcha/commit/e89386fd3d24b88dc4dc8db5cace155f562a897c). Each merge preserved the reviewed branch's file tree and commit history. The original README commit is [d50d4bc](https://github.com/shresthashim/kharcha/commit/d50d4bce3a6f2d875e6f2e455c4d1b32b5a36aa8).
 
 ## Implementation record
 
@@ -15,17 +15,19 @@ The first 15 pull requests are on `main`. The original stack concluded at [e8938
 
 ## Android 0.1.0 prerelease
 
-The release build uses `np.kharcha.app`, version code 2. The original debug ID `np.kharcha` retains its own private data. R8 and resource shrinking reduce the size of the universal APK. The private signing identity stays outside the repository.
+[PR #17](https://github.com/shresthashim/kharcha/pull/17) added the mobile package in [ac290ae](https://github.com/shresthashim/kharcha/commit/ac290ae05cdef8f11942c37694398b1673d6b632). The release build uses `np.kharcha.app`, version code 2. The original debug ID `np.kharcha` retains its own private data. R8 and resource shrinking reduce the size of the universal APK. The private signing identity stays outside the repository.
 
 | Verification | Result |
 | --- | --- |
 | Local builds | Debug, instrumentation and optimized release builds passed. Both variants passed the manifest audit. |
 | Unit tests | 38 passed with no skips. |
 | Android 9 emulator | 46 passed, plus 19 repeated checks at 320 dp and 4 entry flows with the on-screen keyboard visible. |
-| Android 15 emulator | [The first full main run](https://github.com/shresthashim/kharcha/actions/runs/52132109957) passed 46 tests. See [current CI results](https://github.com/shresthashim/kharcha/actions/workflows/android.yml?query=branch%3Amain) for later revisions. |
+| Android 15 emulator | [Main](https://github.com/shresthashim/kharcha/actions/runs/52132109957) and the [packaging PR](https://github.com/shresthashim/kharcha/actions/runs/52133627432) each passed 46 tests without skips. See [current CI results](https://github.com/shresthashim/kharcha/actions/workflows/android.yml?query=branch%3Amain) for later revisions. |
 | Local lint | Zero errors. Debug has 17 version warnings. Release has one target SDK warning. |
 | Signed APK | Signature, ZIP alignment, 64-bit native load alignment, launcher vectors, font, licenses and both provider logos verified. The decoded logos match the original pixels. |
 | Offline installation | Installed beside the original evaluation build on Android 9, opened the manual editor, relaunched and reinstalled over the signed copy. The installed APK matched the local file. |
 | Listener lifecycle | Verified Android 9 service binding, reconnection after reboot and removal after revocation without either provider installed. |
+
+The [README](README.md) was rendered with GitHub Markdown and checked at widths of 320, 390, 768 and 940 pixels. The QR code decoded to the prerelease page at each width. The [release notes](CHANGELOG.md) and [design credits](DESIGN_SYSTEM.md) consolidate the earlier standalone guides.
 
 All examples are synthetic. [Physical device coverage](https://github.com/shresthashim/kharcha/issues/1), biometric hardware, manufacturer file pickers and proprietary spreadsheets remain unverified. See [known limitations](KNOWN_LIMITATIONS.md) and [verification instructions](TESTING.md).

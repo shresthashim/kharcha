@@ -12,7 +12,7 @@
 
 - Android can only replay notifications that are still active and accessible. Dismissed or never-posted payments need manual entry or statement reconciliation. Detection uses the Android post time. A delayed alert can move a payment into another reporting period.
 - The parser accepts a conservative subset of English and Nepali patterns. Unfamiliar formats may be rejected or placed in Review. Inspect both sides of ambiguous transfers, disputed amounts and near repeats. No-reference payments can lack enough information to identify duplicates across different dates or edited files.
-- Manual entries are deliberate, independent transactions. Verify the ledger before entering an amount already captured by a notification. Correct a record instead of adding an identical replacement. Learned categories can survive deletion of an individual payment.
+- Manual entries are deliberate, independent transactions. Verify the ledger before entering an amount already captured by a notification. Use Edit to correct an existing record. Learned categories can survive deletion of an individual payment.
 - Only NPR and Gregorian dates are available. The UI is English. Navigation, onboarding, entry, appearance and document text use Android resources in part. Remaining labels and a reviewed Nepali translation are future work.
 
 ## Storage and documents
