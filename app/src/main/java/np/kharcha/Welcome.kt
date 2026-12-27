@@ -44,6 +44,8 @@ fun SettingsPage(options: Options, changeTheme: (ThemeChoice) -> Unit, navigate:
         Section("Tracking")
         Link("Tracking health") { navigate("tracking") }
         Caption("Check access, provider availability and the last detected payment.")
+        Section("Spending")
+        Link("Monthly limits") { navigate("budgets") }
         Section("Appearance")
         Choice("Theme", options.theme, ThemeChoice.entries, { it.label }, changeTheme)
         Section("Privacy")

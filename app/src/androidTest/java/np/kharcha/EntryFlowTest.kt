@@ -151,4 +151,29 @@ class EntryFlowTest {
         waitFor("No matches")
         assertEquals("Hidden shop", rows().single().merchant)
     }
+
+    @Test fun monthlyWarningTracksEditsAndDeletes() {
+        val amount = Entry(
+            source = Source.CASH, time = System.currentTimeMillis(), value = 14000,
+            kind = Kind.PAYMENT, state = State.CONFIRMED, merchant = "Demo", manual = true
+        )
+        runBlocking { ledger.addManual(amount) }
+        launch()
+        waitFor("Spent this month")
+        ui.onNodeWithText("Analytics").performClick()
+        ui.onNodeWithText("Monthly limits").performClick()
+        ui.onNodeWithText("Monthly limit in NPR").performScrollTo().performTextInput("100")
+        ui.onNodeWithText("Save limit").performScrollTo().performClick()
+        waitFor("Over limit by NPR 40.00")
+        ui.onNodeWithText("Monthly limits").performScrollTo()
+        ui.captureFixture("limits")
+        val old = rows().single()
+        runBlocking { ledger.edit(old, old.copy(value = 6500)) }
+        waitFor("NPR 35.00 left")
+        runBlocking { ledger.delete(rows().single()) }
+        waitFor("NPR 100.00 left")
+        ui.onNodeWithText("Remove").performScrollTo().performClick()
+        ui.onNode(hasText("Remove") and hasAnyAncestor(isDialog())).performClick()
+        waitFor("No limits set")
+    }
 }

@@ -172,37 +172,3 @@ fun Details(entry: Entry, actions: LedgerActions, edit: () -> Unit, close: () ->
         EntryActions(entry, actions, edit, close)
     }
 }
-
-@Composable
-fun Analytics(view: Dashboard) {
-    val metrics = view.summary.month
-    Page {
-        Title("Analytics")
-        Caption(metrics.dates.start.shortDate() + " – " + metrics.dates.end.shortDate())
-        if (metrics.count == 0) {
-            Empty("No confirmed records", "Spending and income will appear after payments are confirmed.")
-            return@Page
-        }
-        Section("Net spending")
-        Amount(metrics.totals.spent)
-        Spacer(Modifier.height(16.dp))
-        Trend(metrics)
-        Fact("Daily average", money(metrics.average))
-        metrics.peak?.let { Fact("Highest day · " + it.key.shortDate(), money(it.value)) }
-        if (metrics.unusual) Caption("The highest day reached at least three times the average of other spending days.")
-        Section("Cash flow")
-        with(metrics.totals) {
-            Fact("Income", money(income))
-            Fact("Refunds", money(refunds))
-            Fact("ATM withdrawals", money(cash))
-            Fact("Net cash flow", money(net))
-        }
-        Caption("Refunds reduce spending. Withdrawals reduce tracked cash flow separately. Internal transfers are excluded.")
-        Section("By category")
-        Breakdown(metrics)
-        Section("By source")
-        Source.entries.forEach { Fact(it.label, money(metrics.sources[it] ?: 0L)) }
-        Spacer(Modifier.height(16.dp))
-        Caption("Only confirmed records are included. Missed transactions can change these totals.")
-    }
-}

@@ -76,6 +76,7 @@ fun Home(view: Dashboard, access: Access, status: Connection, navigate: (String)
         Source.entries.forEach { Fact(it.label, money(month.sources[it] ?: 0)) }
         if (month.categories.isNotEmpty()) {
             Section("Top categories")
+            month.highest?.let { Caption("Highest spending · " + it.key.label) }
             Breakdown(month, 3)
         }
         Link("See analytics") { navigate("analytics") }

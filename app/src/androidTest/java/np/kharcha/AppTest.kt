@@ -73,6 +73,24 @@ class AppTest {
         ui.onNodeWithText("Connected").assertExists()
     }
 
+    @Test fun customPeriodRefusesReversedDatesAndCountsBothEndpoints() {
+        val view = demo()
+        ui.setContent {
+            KharchaTheme(false) { Analytics(view) {} }
+        }
+        ui.onNodeWithText("Period").performClick()
+        ui.onNodeWithText("Custom dates").performClick()
+        ui.onNodeWithText("From").performTextReplacement("2026-05-21")
+        ui.onNodeWithText("Through").performTextReplacement("2026-05-20")
+        ui.onNodeWithText("Enter a valid range ending on or before today.").assertExists()
+        ui.onNodeWithText("Net spending").assertDoesNotExist()
+        ui.onNodeWithText("Through").performTextReplacement("2026-05-23")
+        ui.waitUntil(5000) { ui.onAllNodesWithText("NPR 1,605.50").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Period").performScrollTo().performClick()
+        ui.onNodeWithText("Last month").performClick()
+        ui.waitUntil(5000) { ui.onAllNodesWithText("No confirmed records").fetchSemanticsNodes().isNotEmpty() }
+    }
+
     @Test fun welcomeExplainsAccessAndSkip() {
         var skipped = false
         ui.setContent {
