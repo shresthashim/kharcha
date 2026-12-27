@@ -41,3 +41,13 @@ Analytics now supports today, this week, this month, last month, this year and c
 The first Android 15 entry run timed out despite a successful insert. Reproduced the error on a temporary Android 9 emulator. Moved UI completion onto the main thread and separated navigation from write errors. All 22 Android 9 tests passed, with all three entry flows repeated at 320 dp and 412 dp. The updated #8 checks passed on GitHub. The limit and period changes then passed all 24 Android 9 tests. Reviewed synthetic entry, selection, analytics and limit images.
 
 The lock and reset branch passed 31 unit tests, 27 Android 9 tests, lint, a debug build, signature and merged manifest checks. Reviewed synthetic privacy and locked screens. Tested authenticated-session expiration, fail-closed UI, recreation and confirmation with a test reset callback. A real biometric sensor and actual provider behavior still need hardware checks.
+
+## Interface and identity
+
+PRs #8, #9 and #10 passed their GitHub Actions jobs with 22, 24 and 27 Android 15 tests. Replaced the flat text-only views with an emerald month summary, accessible cumulative trend, light and dark palettes, local Manrope typography, Lucide icons, category rows and responsive entry controls. First launch and empty states use original day and night Himalayan artwork.
+
+The revised flow passed all 27 Android 9 tests before branding and all eight core navigation and editing checks at 320 and 412 dp. After adding the Kharcha wallet SVG, launcher variants and the two official Android app icons, 28 Android 9 tests passed. Inspected both home and welcome themes, entry, history, selection, settings, filter, detail, privacy and tracking screens. All images used synthetic data. The provider marks only identify the payment source.
+
+After grouping the reports and monthly limits, all 30 Android 9 tests and 31 unit tests passed. Checked the launcher through Android's package manager, verified small-text contrast for the specified color pairs in both themes and reviewed the visual fixtures. Android lint had 0 errors with 17 version notices. Signature and packaged permission checks passed.
+
+Repeated 11 navigation, editing and visual checks at 320 dp with the final artwork. All passed.

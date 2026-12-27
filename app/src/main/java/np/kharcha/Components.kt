@@ -157,6 +157,7 @@ fun ProgressLine(label: String, value: Long, maximum: Long, ink: androidx.compos
 fun Trend(metrics: Metrics) {
     val values = metrics.daily
     if (values.isEmpty()) {
+        Caption(metrics.dates.start.shortDate() + " – " + metrics.dates.end.shortDate())
         Caption("No spending recorded in this period")
         return
     }

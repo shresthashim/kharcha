@@ -5,7 +5,9 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -41,15 +43,23 @@ fun Analytics(view: Dashboard, budgets: () -> Unit) {
         }
     }
     Page {
-        Title("Analytics")
-        Choice("Period", period, RangeChoice.entries, { it.label }) { period = it }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Title("Analytics") }
+            if (LocalDensity.current.fontScale < 1.15f) Link("Monthly limits", budgets)
+        }
+        if (LocalDensity.current.fontScale >= 1.15f) Link("Monthly limits", budgets)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Symbol(R.drawable.ic_calendar_days, 22.dp, MaterialTheme.colorScheme.primary)
+            Choice("Period", period, RangeChoice.entries, { it.label }) { period = it }
+        }
         if (period == RangeChoice.CUSTOM) {
             Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DayField("From", from) { from = it }
                 DayField("Through", through) { through = it }
             }
         }
-        Link("Monthly limits", budgets)
+        Spacer(Modifier.height(16.dp))
         if (dates == null) {
             Text("Enter a valid range ending on or before today.", color = MaterialTheme.colorScheme.error)
             return@Page
@@ -59,29 +69,40 @@ fun Analytics(view: Dashboard, budgets: () -> Unit) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
             return@Page
         }
-        Caption(dates.start.shortDate() + " – " + dates.end.shortDate())
         if (metrics.count == 0) {
             Empty("No confirmed records", "Spending and income will appear after payments are confirmed.")
             return@Page
         }
-        Section("Net spending")
-        Amount(metrics.totals.spent)
-        Spacer(Modifier.height(16.dp))
-        Trend(metrics)
+        SurfaceGroup {
+            Column(Modifier.padding(16.dp)) {
+                Caption("Net spending")
+                Amount(metrics.totals.spent)
+                Spacer(Modifier.height(12.dp))
+                Trend(metrics)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
         Fact("Daily average", money(metrics.average))
+        HorizontalDivider()
         metrics.peak?.let { Fact("Highest day · " + it.key.shortDate(), money(it.value)) }
-        if (metrics.unusual) Caption("The highest day reached at least three times the average of other spending days.")
+        if (metrics.unusual) Caption("Your highest day was at least three times the average of your other spending days.")
         if (period == RangeChoice.MONTH && view.summary.previous.count > 0) {
             Fact("Last month", money(view.summary.previous.totals.spent))
             Fact("Change so far", money(metrics.totals.spent - view.summary.previous.totals.spent))
         }
         Section("Cash flow")
-        with(metrics.totals) {
-            Fact("Income", money(income))
-            Fact("Refunds", money(refunds))
-            Fact("Cash withdrawals", money(cash))
-            Fact("Net cash flow", money(net))
+        SurfaceGroup {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                with(metrics.totals) {
+                    Fact("Income", money(income))
+                    Fact("Refunds", money(refunds))
+                    Fact("Cash withdrawals", money(cash))
+                    HorizontalDivider()
+                    Fact("Net cash flow", money(net))
+                }
+            }
         }
+        Spacer(Modifier.height(12.dp))
         Caption("Refunds reduce spending. Withdrawals reduce tracked cash flow separately. Internal transfers are excluded.")
         if (metrics.categories.isNotEmpty()) {
             Section("By category")
@@ -89,7 +110,7 @@ fun Analytics(view: Dashboard, budgets: () -> Unit) {
         }
         Section("By source")
         Source.entries.forEach { source ->
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SourceMark(source, 28.dp)
                 Fact(source.label, money(metrics.sources[source] ?: 0L))
@@ -117,28 +138,33 @@ fun Budgets(view: Dashboard, actions: LedgerActions) {
         }
     }
     Page {
+        Emblem(R.drawable.ic_target to Accent.MINT, 52.dp)
+        Spacer(Modifier.height(12.dp))
         Title("Monthly limits")
-        Caption("Optional limits repeat each calendar month. Warnings appear here and on Home.")
+        Spacer(Modifier.height(4.dp))
+        Caption("Limits repeat each month. Warnings appear here and on Home.")
         Section(view.summary.today.monthLabel())
         if (view.data.budgets.isEmpty()) Caption("No limits set")
         view.data.budgets.sortedBy { it.category?.ordinal ?: -1 }.forEach { budget ->
             val usage = budget.status(view.summary.month)
-            ProgressLine(budget.category?.label ?: "All spending", usage.used, budget.limit)
-            Caption(usage.percent + "% of " + money(budget.limit))
-            if (usage.remaining < 0) {
-                Text("Over limit by " + money(-usage.remaining), color = MaterialTheme.colorScheme.error)
-            } else {
-                Text(money(usage.remaining) + " left")
-            }
-            Row {
-                Link("Edit limit") {
-                    scope = budget.category
-                    text = decimal(budget.limit)
-                    coroutineScope.launch { editor.bringIntoView() }
+            SurfaceGroup {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    val ink = if (usage.remaining < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    ProgressLine(budget.category?.label ?: "All spending", usage.used, budget.limit, ink)
+                    Caption(usage.percent + "% of " + money(budget.limit))
+                    Text(if (usage.remaining < 0) "Over limit by " + money(-usage.remaining)
+                        else money(usage.remaining) + " left", color = ink, style = MaterialTheme.typography.titleMedium)
+                    Row {
+                        Link("Edit limit") {
+                            scope = budget.category
+                            text = decimal(budget.limit)
+                            coroutineScope.launch { editor.bringIntoView() }
+                        }
+                        Link("Remove") { removal = budget }
+                    }
                 }
-                Link("Remove") { removal = budget }
             }
-            HorizontalDivider()
+            Spacer(Modifier.height(8.dp))
         }
         Column(Modifier.bringIntoViewRequester(editor)) {
             Section(if (existing == null) "New limit" else "Update limit")
