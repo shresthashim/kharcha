@@ -55,9 +55,9 @@ fun AccessButton(granted: Boolean) {
 fun Tracking(access: Access, connection: Connection) {
     Title(stringResource(R.string.tracking))
     Section("Android")
-    Fact("Notification access", if (access.granted) "Granted" else "Off")
+    Fact("Access", if (access.granted) "Granted" else "Off")
     Fact("Listener", if (access.granted && connection.connected) "Connected" else "Disconnected")
-    Fact("Background use", if (access.restricted) "Restricted" else "Allowed by Android")
+    Fact("Background use", if (access.restricted) "Restricted" else "Unrestricted")
     if (connection.recoveryFailed) Text("Could not check active notifications", color = MaterialTheme.colorScheme.error)
     if (connection.captureFailed) Text("A notification could not be processed", color = MaterialTheme.colorScheme.error)
     for (source in Source.entries) {

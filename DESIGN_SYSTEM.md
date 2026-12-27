@@ -5,3 +5,9 @@ Kharcha helps people in Nepal understand spending across a bank and a wallet. Th
 Use a 4 dp grid, 24 dp page margins, 48 dp minimum touch targets, simple dividers and flat sections. Prefer system sans with tabular figures and two weights. Align values to the end, label the period and currency explicitly, and pair chart geometry with spoken values. Avoid ornamental cards. Check narrow screens and enlarged text in both themes.
 
 Design review informed by [unslop by Damir Sokolovsky](https://heydamir.design/unslop), CC BY 4.0.
+
+## First emulator review
+
+The 320 dp tracking view exposed unnecessary wrapping in two Android status labels and test content behind the system bar. Shorten those labels and use safe drawing insets in the synthetic host. At 1.6× text, stack facts vertically. The activity already reserves insets.
+
+For the main ledger, lead with the Gregorian reporting month, listener status and exact net spending in emerald. Use bars for recorded daily activity, a visible baseline for refunds and text descriptions of each interval. Keep the ledger flat, with muted source lines and a separate right-aligned amount column. Split longer values onto a new line. The current theme follows Android until explicitly changed. Use a compact, labelled bottom bar and standard Material press feedback. Financial data never animates through intermediate amounts.
