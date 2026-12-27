@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: android-${{ github.head_ref || github.ref_name }}
+  group: android-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   verify:
@@ -25,18 +25,19 @@ jobs:
           if git grep -n $'\t' -- '*.kt' '*.kts'; then exit 1; fi
       - run: ./gradlew assembleDebug testDebugUnitTest lintDebug
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         with:
           name: kharcha-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
       - name: Enable KVM
-        if: hashFiles('app/src/androidTest/**/*.kt') != ''
+        if: (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && hashFiles('app/src/androidTest/**/*.kt') != ''
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
-        if: hashFiles('app/src/androidTest/**/*.kt') != ''
+        if: (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && hashFiles('app/src/androidTest/**/*.kt') != ''
         with:
           api-level: 35
           arch: x86_64
