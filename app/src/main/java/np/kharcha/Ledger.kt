@@ -73,7 +73,9 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
         added
     }
 
-    internal suspend fun LedgerDao.addOnce(row: Detection, event: String, batch: Long? = null): Int {
+    internal suspend fun LedgerDao.addOnce(
+        row: Detection, event: String, batch: Long? = null, explicitCategory: Category? = null, note: String = ""
+    ): Int {
         val keys = row.receipts(event)
         val matches = receipts(keys)
         if (matches.isNotEmpty()) {
@@ -100,11 +102,11 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
         val possibleDuplicate = near.any(row::mayRepeat)
         val entry = Entry(
             source = row.source, time = row.time, value = row.value, kind = row.kind,
-            state = if (possibleDuplicate) State.REVIEW else row.state,
+            state = if (possibleDuplicate && row.state == State.CONFIRMED) State.REVIEW else row.state,
             merchant = row.merchant, reference = row.reference, balance = row.balance,
             balanceTime = row.balance?.let { row.time },
-            category = classify(row.merchant, row.kind, rule(merchantKey(row.merchant))),
-            batchId = batch, possibleDuplicate = possibleDuplicate
+            category = explicitCategory ?: classify(row.merchant, row.kind, rule(merchantKey(row.merchant))),
+            batchId = batch, note = note, possibleDuplicate = possibleDuplicate
         )
         val id = insert(entry)
         remember(keys.map { Receipt(it, id) })
@@ -113,7 +115,7 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
     }
 
     private suspend fun LedgerDao.reconcile(row: Entry) {
-        if (row.kind in setOf(Kind.MOVE_OUT, Kind.MOVE_IN, Kind.FEE, Kind.CASH, Kind.REFUND)) return
+        if (row.source == Source.CASH || row.kind in setOf(Kind.MOVE_OUT, Kind.MOVE_IN, Kind.FEE, Kind.CASH, Kind.REFUND)) return
         val opposite = if (row.source == Source.BANK) Source.WALLET else Source.BANK
         val choices = near(opposite, row.value, row.time - 600_000, row.time + 600_000)
         val other = transferPartner(row, choices) ?: return
