@@ -7,6 +7,7 @@ import android.provider.MediaStore
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
@@ -53,7 +54,7 @@ class TrackingTest {
         ui.setContent {
             KharchaTheme(false) {
                 Surface(Modifier.fillMaxSize()) {
-                    Column(Modifier.verticalScroll(rememberScrollState()).padding(edge)) {
+                    Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(edge)) {
                         Tracking(access.value, status.value)
                     }
                 }
@@ -79,7 +80,7 @@ class TrackingTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
                 KharchaTheme(true) {
                     Surface(Modifier.fillMaxSize()) {
-                        Column(Modifier.verticalScroll(rememberScrollState()).padding(edge)) {
+                        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(edge)) {
                             Tracking(Access(true, emptySet(), true), Connection(recoveryFailed = true))
                         }
                     }
