@@ -59,6 +59,7 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
     }
 
     suspend fun record(row: Detection, notificationKey: String, postedAt: Long): Int = write {
+        require(row.source in Source.providers)
         val event = digest("notification", notificationKey, postedAt)
         var added = addOnce(row, event)
         row.fee?.let { fee ->
@@ -85,7 +86,8 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
                 val enriched = current.copy(
                     merchant = current.merchant.ifBlank { row.merchant },
                     reference = current.reference.ifBlank { row.reference },
-                    balance = current.balance ?: row.balance
+                    balance = current.balance ?: row.balance,
+                    balanceTime = current.balanceTime ?: row.balance?.let { row.time }
                 )
                 if (current != enriched) {
                     update(enriched)
@@ -100,6 +102,7 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
             source = row.source, time = row.time, value = row.value, kind = row.kind,
             state = if (possibleDuplicate) State.REVIEW else row.state,
             merchant = row.merchant, reference = row.reference, balance = row.balance,
+            balanceTime = row.balance?.let { row.time },
             category = classify(row.merchant, row.kind, rule(merchantKey(row.merchant))),
             batchId = batch, possibleDuplicate = possibleDuplicate
         )
@@ -140,21 +143,59 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
 
     suspend fun removeBudget(budget: Budget) = write { forget(budget) }
 
-    suspend fun edit(original: Entry, updated: Entry, learnCategory: Boolean = true) = write {
-        require(original.id == updated.id && original == entry(original.id))
-        require(updated.source == original.source && updated.batchId == original.batchId)
-        if (updated.kind != original.kind || updated.value != original.value ||
-            updated.state != original.state || updated.time != original.time
-        ) detach(original)
-        if (learnCategory && updated.merchant.isNotBlank() && updated.category != original.category &&
-            updated.state == State.CONFIRMED && updated.expense != 0L
-        ) learn(MerchantRule(merchantKey(updated.merchant), updated.category))
-        update(updated.copy(corrected = true, possibleDuplicate = false))
+    suspend fun addManual(row: Entry): Long = write {
+        require(row.id == 0L && row.manual && row.state == State.CONFIRMED)
+        require(row.time <= System.currentTimeMillis())
+        val category = if (row.category != Category.UNKNOWN) row.category else
+            classify(row.merchant, row.kind, rule(merchantKey(row.merchant)))
+        // A deliberate entry is independent of notification identities and detection health.
+        insert(row.copy(category = category))
     }
 
-    suspend fun delete(original: Entry) = write {
-        require(original == entry(original.id))
-        detach(original)
-        remove(original)
+    private suspend fun LedgerDao.verifySelection(rows: List<Entry>) {
+        require(rows.isNotEmpty())
+        val expected = rows.associateBy { it.id }
+        require(expected.size == rows.size)
+        // Stay below older SQLite bind limits. Validate the complete snapshot before any mutation.
+        for (ids in expected.keys.chunked(500)) {
+            val loaded = selected(ids)
+            check(loaded.size == ids.size && loaded.all { expected[it.id] == it })
+        }
+    }
+
+    suspend fun edit(original: Entry, updated: Entry, learnCategory: Boolean = true) =
+        editMany(listOf(original), listOf(updated), learnCategory)
+
+    suspend fun editMany(originals: List<Entry>, replacements: List<Entry>, learnCategory: Boolean) = write {
+        require(originals.size == replacements.size)
+        verifySelection(originals)
+        val changes = originals.zip(replacements)
+        for ((original, updated) in changes) {
+            require(original.id == updated.id && original.manual == updated.manual)
+            require(original.manual || original.source == updated.source)
+            require(updated.batchId == original.batchId && original.reference == updated.reference)
+            require(updated.balance == original.balance && updated.balanceTime == original.balanceTime)
+            require(updated.time == original.time || updated.time <= System.currentTimeMillis())
+            if (updated.kind != original.kind || updated.value != original.value ||
+                updated.state != original.state || updated.time != original.time
+            ) detach(original)
+        }
+        for ((original, updated) in changes) {
+            if (learnCategory && updated.merchant.isNotBlank() && updated.category != original.category &&
+                updated.state == State.CONFIRMED && updated.expense != 0L
+            ) learn(MerchantRule(merchantKey(updated.merchant), updated.category))
+            update(updated.copy(
+                corrected = true,
+                possibleDuplicate = original.possibleDuplicate && updated.state == State.REVIEW
+            ))
+        }
+    }
+
+    suspend fun delete(original: Entry) = deleteMany(listOf(original))
+
+    suspend fun deleteMany(rows: List<Entry>) = write {
+        verifySelection(rows)
+        rows.forEach { detach(it) }
+        rows.forEach { remove(it) }
     }
 }

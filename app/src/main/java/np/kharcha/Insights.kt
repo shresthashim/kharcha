@@ -95,7 +95,7 @@ data class Overview(
 fun List<Entry>.overview(today: LocalDate) = Overview(
     today, metrics(Dates.month(today)), metrics(Dates.week(today)).totals, metrics(Dates.previous(today)),
     filter { it.state == State.CONFIRMED && it.balance != null }
-        .groupBy { it.source }.mapValues { (_, rows) -> rows.maxBy { it.time } },
+        .groupBy { it.source }.mapValues { (_, rows) -> rows.maxBy { it.balanceTime ?: it.time } },
     count { it.state == State.REVIEW }
 )
 

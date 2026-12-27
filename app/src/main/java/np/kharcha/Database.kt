@@ -40,11 +40,15 @@ data class Entry(
     val note: String = "",
     val batchId: Long? = null,
     val possibleDuplicate: Boolean = false,
-    val corrected: Boolean = false
+    val corrected: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val manual: Boolean = false,
+    val balanceTime: Long? = null
 ) {
     init {
         require(value in 1L..9_999_999_999_999L && time > 0)
         require(balance == null || balance >= 0)
+        require(source != Source.CASH || manual)
+        require(!manual || (batchId == null && reference.isEmpty() && balance == null && balanceTime == null))
         require(merchant.length <= 100 && reference.length <= 64 && note.length <= 500)
     }
 }
@@ -82,6 +86,9 @@ interface LedgerDao {
     @Query("SELECT * FROM entries WHERE id = :id")
     suspend fun entry(id: Long): Entry?
 
+    @Query("SELECT * FROM entries WHERE id IN (:ids)")
+    suspend fun selected(ids: List<Long>): List<Entry>
+
     @Query("SELECT * FROM receipts WHERE digest IN (:keys)")
     suspend fun receipts(keys: List<String>): List<Receipt>
 
@@ -113,7 +120,7 @@ interface LedgerDao {
 
 @Database(
     entities = [Entry::class, Receipt::class, Batch::class, Stamp::class, MerchantRule::class, Transfer::class, Budget::class],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class LedgerDb : RoomDatabase() {
@@ -139,5 +146,13 @@ val transfersMigration = object : Migration(1, 2) {
 val budgetsMigration = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("CREATE TABLE budgets (scope TEXT NOT NULL PRIMARY KEY, `limit` INTEGER NOT NULL)")
+    }
+}
+
+val manualMigration = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE entries ADD COLUMN manual INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE entries ADD COLUMN balanceTime INTEGER")
+        db.execSQL("UPDATE entries SET balanceTime = time WHERE balance IS NOT NULL")
     }
 }

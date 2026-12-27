@@ -52,7 +52,7 @@ object Parser {
     fun safePreview(text: String) = !reject.containsMatchIn(text.lowercase())
 
     fun parse(source: Source, time: Long, input: String): Detection? {
-        if (input.length !in 4..1000 || time <= 0) return null
+        if (source !in Source.providers || input.length !in 4..1000 || time <= 0) return null
         val original = input.map { if (it in '०'..'९') '0' + (it - '०') else it }
             .joinToString("").replace(Regex("""[\s\p{Z}]+"""), " ").trim()
         val text = original.lowercase()

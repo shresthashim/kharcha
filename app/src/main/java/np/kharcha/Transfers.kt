@@ -21,7 +21,7 @@ data class Transfer(
     val creditKind: Kind
 )
 
-private fun Entry.eligible() = !possibleDuplicate && !corrected && state != State.EXCLUDED &&
+private fun Entry.eligible() = !manual && !possibleDuplicate && !corrected && state != State.EXCLUDED &&
     kind !in setOf(Kind.MOVE_IN, Kind.MOVE_OUT)
 
 private fun evidence(a: Entry, b: Entry): Int {

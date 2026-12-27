@@ -19,7 +19,7 @@ fun Welcome(access: Access, finish: () -> Unit) {
         Text("Track spending in NPR from completed payments on this phone.")
         Spacer(Modifier.height(24.dp))
         HorizontalDivider()
-        Source.entries.forEach { source ->
+        Source.providers.forEach { source ->
             Fact(source.label, if (source in access.available) "Installed" else "Unavailable")
         }
         HorizontalDivider()

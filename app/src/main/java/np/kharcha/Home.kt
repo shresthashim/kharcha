@@ -81,7 +81,7 @@ fun Home(view: Dashboard, access: Access, status: Connection, navigate: (String)
             Caption("From past notifications. These amounts may have changed.")
             report.balances.forEach { (source, row) ->
                 Fact(source.label, money(checkNotNull(row.balance)))
-                Caption(recordedTime(row.time))
+                Caption(recordedTime(row.balanceTime ?: row.time))
             }
         }
         Spacer(Modifier.height(16.dp))

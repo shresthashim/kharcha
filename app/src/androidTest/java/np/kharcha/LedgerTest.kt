@@ -109,4 +109,56 @@ class LedgerTest {
         ledger.removeBudget(budget)
         assertTrue(ledger.observe().first().budgets.isEmpty())
     }
+
+    private fun manual(value: Long, kind: Kind = Kind.PAYMENT) = Entry(
+        source = Source.CASH, time = 1_000L, value = value, kind = kind,
+        state = State.CONFIRMED, merchant = "Juniper Cafe", manual = true
+    )
+
+    @Test fun manualEntriesDoNotMasqueradeAsNotifications() = runBlocking {
+        val first = ledger.addManual(manual(5000))
+        val second = ledger.addManual(manual(5000))
+        ledger.addManual(manual(12000, Kind.INCOME))
+        assertNotEquals(first, second)
+        val result = ledger.observe().first()
+        assertEquals(3, result.rows.size)
+        assertEquals(2000L, result.rows.totals().net)
+        assertTrue(result.lastSeen.isEmpty())
+        assertTrue(result.rows.all { it.manual })
+        val original = db.dao().entry(first)!!
+        assertEquals(Category.FOOD, original.category)
+        ledger.edit(original, original.copy(value = 1000, source = Source.WALLET))
+        assertEquals(6000L, ledger.observe().first().rows.totals().net)
+        ledger.delete(db.dao().entry(first)!!)
+        assertEquals(7000L, ledger.observe().first().rows.totals().net)
+    }
+
+    @Test fun batchChangesOnlyTheSelectionAndRejectsStaleRows() = runBlocking {
+        (1L..4L).forEach { ledger.addManual(manual(it * 100)) }
+        val rows = ledger.observe().first().rows
+        val selected = listOf(rows.first(), rows.last())
+        val changed = selected.map { it.copy(category = Category.TRAVEL, note = "Trip") }
+        ledger.editMany(selected, changed, false)
+        assertEquals(2, ledger.observe().first().rows.count { it.category == Category.TRAVEL })
+        val mixed = listOf(rows[1], rows[0])
+        assertTrue(runCatching { ledger.deleteMany(mixed) }.isFailure)
+        assertTrue(runCatching { ledger.editMany(mixed, mixed.map { it.copy(value = 45) }, false) }.isFailure)
+        assertEquals(rows[1], db.dao().entry(rows[1].id))
+        assertEquals(4, ledger.observe().first().rows.size)
+        val ready = ledger.observe().first().rows.filter { it.note == "Trip" }
+        ledger.deleteMany(ready)
+        assertEquals(rows.subList(1, 3), ledger.observe().first().rows)
+    }
+
+    @Test fun batchRollbackProtectsMetadataAndTransferPartners() = runBlocking {
+        ledger.record(Detection(Source.BANK, 100, 400, Kind.FUND, State.REVIEW), "debit", 100)
+        ledger.record(Detection(Source.WALLET, 100, 400, Kind.LOAD, State.REVIEW), "credit", 100)
+        val linked = ledger.observe().first().rows
+        val invalid = listOf(linked[0].copy(value = 300), linked[1].copy(reference = "CHANGED"))
+        assertTrue(runCatching { ledger.editMany(linked, invalid, false) }.isFailure)
+        assertEquals(linked, ledger.observe().first().rows)
+        assertNotNull(db.dao().link(linked.first().id))
+        ledger.deleteMany(linked)
+        assertTrue(ledger.observe().first().rows.isEmpty())
+    }
 }
