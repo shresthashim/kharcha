@@ -1,6 +1,5 @@
 package np.kharcha
 
-import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -8,7 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,21 +38,53 @@ internal fun inputPalette() = OutlinedTextFieldDefaults.colors(
 
 @Composable
 fun DayField(label: String, value: String, change: (String) -> Unit) {
-    val context = LocalContext.current
+    var choosing by remember { mutableStateOf(false) }
     val current = parseDay(value)
+    if (choosing) CalendarDialog(current, { choosing = false }) {
+        change(it.toString())
+        choosing = false
+    }
     OutlinedTextField(
         value, { change(it.take(10)) }, Modifier.fillMaxWidth(), singleLine = true,
         label = { Text(label) }, placeholder = { Text("YYYY-MM-DD") }, shape = controlShape, colors = inputPalette(),
         isError = value.isNotEmpty() && current == null,
         trailingIcon = {
-            IconButton(onClick = {
-                val date = current ?: LocalDate.now(kathmandu)
-                DatePickerDialog(context, { _, year, month, day ->
-                    change(LocalDate.of(year, month + 1, day).toString())
-                }, date.year, date.monthValue - 1, date.dayOfMonth).show()
-            }) { Symbol(R.drawable.ic_calendar_days, description = "Choose $label") }
+            IconButton(onClick = { choosing = true }) {
+                Symbol(R.drawable.ic_calendar_days, description = stringResource(R.string.choose_date, label))
+            }
         }
     )
+}
+
+// Material date picker values represent UTC calendar days. Transfer the date itself to Nepal time.
+private const val DAY_MILLIS = 86_400_000L
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CalendarDialog(current: LocalDate?, dismiss: () -> Unit, choose: (LocalDate) -> Unit) {
+    val today = LocalDate.now(kathmandu)
+    val date = current?.coerceAtMost(today) ?: today
+    val allowed = remember(today) {
+        object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis in 0L..today.toEpochDay() * DAY_MILLIS
+        }
+    }
+    val calendar = rememberDatePickerState(
+        initialSelectedDateMillis = date.toEpochDay() * DAY_MILLIS,
+        yearRange = 1970..today.year,
+        selectableDates = allowed
+    )
+    DatePickerDialog(
+        onDismissRequest = dismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                calendar.selectedDateMillis?.let { choose(LocalDate.ofEpochDay(it / DAY_MILLIS)) }
+            }, enabled = calendar.selectedDateMillis != null) { Text(stringResource(R.string.use_date)) }
+        },
+        dismissButton = { Link(stringResource(android.R.string.cancel), dismiss) }
+    ) {
+        DatePicker(calendar, title = null, headline = null, showModeToggle = false)
+    }
 }
 
 @Composable
@@ -84,14 +115,19 @@ class SaveState(private val scope: CoroutineScope) {
         private set
     var failed by mutableStateOf(false)
         private set
-    fun run(onSaved: () -> Unit = {}, work: suspend () -> Unit) {
-        if (busy) return
+    var completed by mutableStateOf(false)
+        private set
+
+    fun run(onSaved: () -> Unit = {}, closeOnSuccess: Boolean = false, work: suspend () -> Unit) {
+        if (busy || completed) return
         busy = true
         failed = false
         // A database write can complete on a test or worker dispatcher. Navigation needs Android's main thread.
         scope.launch(Dispatchers.Main.immediate) {
             try {
                 work()
+                // The exiting screen may still receive taps while its navigation animation finishes.
+                completed = closeOnSuccess
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {

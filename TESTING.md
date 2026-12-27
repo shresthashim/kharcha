@@ -25,3 +25,7 @@ Run DocumentTest and StatementDbTest for the Android intent contract, URI filter
 ## Notification service lifecycle
 
 On a disposable, empty test emulator, verify that access starts off. Enable access for Kharcha, confirm that Android binds CaptureService, reboot, unlock the emulator and verify a fresh binding. Revoke notification access and confirm that Android removes the service. Inspect only the Kharcha service state. Never dump active notification payloads or copy notification histories into test output. A binding says nothing about whether a provider posts a usable notification.
+
+## Entry and appearance controls
+
+Open Settings and select Light, Dark and System. Check the selected radio option, calendar contrast and readable status bar. Repeat with text at 160% and a portrait width of 320 dp. Open Add entry and verify that the two real provider marks are untinted in both themes. Select a bank, save a synthetic payment and change it to cash. In a pair of equal amounts, make sure only the selected source changes. Test editing with the keyboard visible, a failed save followed by retry, repeated taps during a delayed write and after success, and a 198 dp high editing area. A leap day selected in the calendar should survive confirmation unchanged.

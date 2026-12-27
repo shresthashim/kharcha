@@ -49,28 +49,33 @@ class EntryFlowTest {
         launch()
         ui.onNodeWithText("Add entry").performClick()
         ui.onNodeWithText("Income").performClick()
+        ui.onNodeWithText("NIC ASIA").performScrollTo().performClick().assertIsSelected()
         ui.onNodeWithText("Amount in NPR").performTextInput("120.25")
         ui.onNodeWithText("Merchant or recipient").performTextInput("Demo studio")
         ui.onNodeWithText("Merchant or recipient").performImeAction()
         ui.onNodeWithText("Amount in NPR").assertTextContains("120.25")
         ui.onNodeWithText("Add entry").performScrollTo()
         ui.captureFixture("manual")
-        ui.onNodeWithText("Save entry").performScrollTo().assertIsEnabled().assertIsDisplayed().performClick()
+        ui.onNodeWithText("Save entry").assertIsEnabled().assertIsDisplayed().performClick()
         ui.waitUntil(10_000) { rows().size == 1 }
         waitFor("Spent this month")
         assertEquals(12025L, rows().totals().income)
+        assertEquals(Source.BANK, rows().single().source)
         ui.onNodeWithText("Transactions").performClick()
         waitFor("Demo studio")
         ui.onNodeWithText("Demo studio").performClick()
         ui.onNodeWithText("Manual").assertExists()
         ui.onNodeWithText("Edit entry").performScrollTo().performClick()
+        ui.onNodeWithText("NIC ASIA").assertIsSelected()
+        ui.onNodeWithText("Cash").performScrollTo().performClick().assertIsSelected()
         ui.onNodeWithText("Amount in NPR").performTextReplacement("75.50")
         ui.onNodeWithText("Amount in NPR").performImeAction()
         ui.onNodeWithText("Amount in NPR").assertTextContains("75.50")
-        ui.onNodeWithText("Save changes").performScrollTo().assertIsEnabled().assertIsDisplayed().performClick()
+        ui.onNodeWithText("Save changes").assertIsEnabled().assertIsDisplayed().performClick()
         ui.waitUntil(10_000) { rows().single().value == 7550L }
         waitFor("NPR 75.50")
         assertEquals(7550L, rows().single().value)
+        assertEquals(Source.CASH, rows().single().source)
         ui.onNodeWithText("Delete entry").performScrollTo().performClick()
         ui.onNodeWithText("Cancel").performClick()
         assertEquals(1, rows().size)
@@ -84,7 +89,7 @@ class EntryFlowTest {
         runBlocking {
             for (name in listOf("First place", "Second place")) {
                 ledger.addManual(Entry(
-                    source = Source.CASH, time = 1_700_000_000_000, value = 2500L,
+                    source = Source.BANK, time = 1_700_000_000_000, value = 2500L,
                     kind = Kind.PAYMENT, state = State.CONFIRMED, merchant = name, manual = true
                 ))
             }
@@ -97,12 +102,16 @@ class EntryFlowTest {
         ui.onNodeWithText("First place").performClick()
         ui.onNodeWithText("1 selected").assertIsDisplayed()
         ui.onNodeWithText("Edit").performClick()
+        ui.onNodeWithText("NIC ASIA").assertIsSelected()
+        ui.onNodeWithText("Cash").performScrollTo().performClick().assertIsSelected()
         ui.onNodeWithText("Note").performScrollTo().performTextInput("Lunch")
         ui.onNodeWithText("Note").performImeAction()
-        ui.onNodeWithText("Save changes").performScrollTo().assertIsEnabled().performClick()
+        ui.onNodeWithText("Save changes").assertIsEnabled().performClick()
         waitFor("Search transactions")
         waitFor("First place")
         assertEquals("Lunch", rows().last().note)
+        assertEquals(Source.CASH, rows().last().source)
+        assertEquals(2500L, rows().last().value)
         assertEquals(untouched, rows().first())
         ui.onNodeWithText("First place").performTouchInput { longClick() }
         ui.onNodeWithText("Delete").performClick()
@@ -135,7 +144,7 @@ class EntryFlowTest {
         ui.onNodeWithText("Edit").performClick()
         ui.onNodeWithText("New amount per entry in NPR").performScrollTo().performTextInput("42")
         ui.captureFixture("batch-edit")
-        ui.onNodeWithText("Save changes").performScrollTo().assertIsEnabled().performClick()
+        ui.onNodeWithText("Save changes").assertIsEnabled().performClick()
         ui.onNodeWithText("Apply changes").performClick()
         waitFor("Search transactions")
         assertEquals(listOf(4200L, 4200L, 1200L), rows().map { it.value })

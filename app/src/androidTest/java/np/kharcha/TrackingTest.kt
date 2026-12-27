@@ -25,11 +25,11 @@ import org.junit.Rule
 import org.junit.Test
 
 // Only call inside the isolated synthetic host. Never capture the ledger activity.
-fun ComposeContentTestRule.captureFixture(name: String) {
+fun ComposeContentTestRule.captureFixture(name: String, node: SemanticsMatcher? = null) {
     if (InstrumentationRegistry.getArguments().getString("captureFixtures") != "true") return
     waitForIdle()
     val context = InstrumentationRegistry.getInstrumentation().targetContext
-    val image = onRoot().captureToImage().asAndroidBitmap()
+    val image = (if (node == null) onRoot() else onNode(node)).captureToImage().asAndroidBitmap()
     if (Build.VERSION.SDK_INT < 29) {
         // A disposable API 28 emulator can copy private files using adb run-as.
         context.openFileOutput("fixture-$name.png", android.content.Context.MODE_PRIVATE).use {

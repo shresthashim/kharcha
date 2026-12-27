@@ -71,3 +71,11 @@ The document branch passed 36 JVM tests, 39 Android 9 tests and 15 repeated Andr
 Tightened screening for mixed currencies, incomplete prices, verification labels, promotions, future transactions and balance-only content. Verified a merchant ending in Coffee does not trigger a fee. Added a single review candidate for a disputed amount and held its associated fee for review. Missing structured fields can be filled on expanded notifications without overriding a correction.
 
 Using a dedicated Android 9 emulator with no payment apps, observed the service bind after access was granted, rebind on reboot and stop after revocation. This validates Android service state on that emulator only. No provider messages were used. All 38 JVM tests and 42 Android 9 tests passed, including the conflict and deletion replay cases. The build, lint, signature and packaged manifest checks passed. Physical delivery and wording remain open in issue #1.
+
+## Source, calendar and appearance controls
+
+PR #13 passed 39 Android 15 tests and PR #14 passed 42. Switched the manual editor to direct Cash, eSewa and NIC ASIA choices. Settings shows all three themes. The entry and bulk editor actions stay reachable with a soft keyboard, and the calendar follows the app palette. Guarded a closing editor against a second save and moved primary labels into Android resources.
+
+Passed 38 JVM tests and 46 Android 9 tests, including retry, rapid taps, a leap date, 160% type, a short editing viewport and a source correction among equal-value entries. All 19 repeated interface checks passed at 320 dp. Inspected the light bank income and dark eSewa expense forms and theme controls at both widths. Verified that both PNGs in the APK match the downloaded artwork byte for byte. The build, APK signature, 16 KiB ZIP alignment and manifest checks passed. Lint reported 0 errors, one target SDK notice and 16 build or dependency version notices.
+
+Reran the four database-backed entry flows with the software keyboard enabled. All four passed. A scoped check of the disposable app's log buffer found no selected synthetic fixture labels or fatal exceptions. No logs were retained or published.

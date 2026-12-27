@@ -17,23 +17,23 @@ fun Welcome(access: Access, finish: () -> Unit) {
                 Column(Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp)) {
                     Brand(inverted = true)
                     Spacer(Modifier.height(24.dp))
-                    Text("Your money, automatically organized.", style = MaterialTheme.typography.headlineMedium,
+                    Text(stringResource(R.string.tagline), style = MaterialTheme.typography.headlineMedium,
                         color = Color.White)
                     Spacer(Modifier.height(10.dp))
-                    Text("Track everyday spending in NPR. Your records stay encrypted on this phone.",
+                    Text(stringResource(R.string.welcome_intro),
                         style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD5F0E5))
                 }
                 Peaks(Modifier.fillMaxWidth().height(124.dp))
             }
         }
-        Section("Automatic tracking")
+        Section(stringResource(R.string.automatic_tracking))
         SurfaceGroup {
             Source.providers.forEachIndexed { index, source ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     SourceMark(source, 36.dp)
                     Text(if (source == Source.BANK) "NIC ASIA MoBank" else source.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                    Text(if (source in access.available) "Installed" else "Unavailable",
+                    Text(if (source in access.available) stringResource(R.string.installed) else stringResource(R.string.unavailable),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (index == 0) HorizontalDivider(Modifier.padding(start = 60.dp), thickness = .5.dp)
@@ -58,10 +58,10 @@ fun Welcome(access: Access, finish: () -> Unit) {
 @Composable
 fun SettingsPage(options: Options, changeTheme: (ThemeChoice) -> Unit, navigate: (String) -> Unit) {
     Page {
-        Title("Settings")
+        Title(stringResource(R.string.nav_settings))
         Section("Your ledger")
         SurfaceGroup {
-            Shortcut(R.drawable.ic_activity, "Tracking health", "Notification access and recent detections") { navigate("tracking") }
+            Shortcut(R.drawable.ic_activity, stringResource(R.string.tracking), "Notification access and recent detections") { navigate("tracking") }
             HorizontalDivider(Modifier.padding(start = 50.dp))
             Shortcut(R.drawable.ic_target, "Monthly limits", "Overall spending and categories") { navigate("budgets") }
             HorizontalDivider(Modifier.padding(start = 50.dp))
@@ -70,13 +70,20 @@ fun SettingsPage(options: Options, changeTheme: (ThemeChoice) -> Unit, navigate:
             HorizontalDivider(Modifier.padding(start = 50.dp))
             Shortcut(R.drawable.ic_shield_check, "Privacy and security", "App lock and local data") { navigate("privacy") }
         }
-        Section("Appearance")
-        SurfaceGroup {
-            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Symbol(R.drawable.ic_palette, 22.dp, MaterialTheme.colorScheme.primary)
-                Choice("Theme", options.theme, ThemeChoice.entries, { it.label }, changeTheme)
+        Section(stringResource(R.string.appearance))
+        IconChoices(ThemeChoice.entries, options.theme, changeTheme, label = { option ->
+            stringResource(when (option) {
+                ThemeChoice.SYSTEM -> R.string.theme_system
+                ThemeChoice.LIGHT -> R.string.theme_light
+                ThemeChoice.DARK -> R.string.theme_dark
+            })
+        }) { option, color ->
+            val icon = when (option) {
+                ThemeChoice.SYSTEM -> R.drawable.ic_monitor_smartphone
+                ThemeChoice.LIGHT -> R.drawable.ic_sun
+                ThemeChoice.DARK -> R.drawable.ic_moon
             }
+            Symbol(icon, 22.dp, color)
         }
         Section("About Kharcha")
         Caption("Records are encrypted on this phone and excluded from Android backups.")

@@ -3,6 +3,7 @@ package np.kharcha
 import android.app.ActivityManager
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -64,6 +65,13 @@ class MainActivity : FragmentActivity() {
                 ThemeChoice.DARK -> true
                 ThemeChoice.LIGHT -> false
                 else -> isSystemInDarkTheme()
+            }
+            LaunchedEffect(dark) {
+                val clear = android.graphics.Color.TRANSPARENT
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(clear, clear) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.WHITE, 0xFF19211E.toInt()) { dark }
+                )
             }
             KharchaTheme(dark) {
                 Surface(Modifier.fillMaxSize()) {

@@ -1,5 +1,7 @@
 package np.kharcha
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -22,7 +24,8 @@ import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 
 private val destinations = linkedMapOf(
-    "home" to "Home", "history" to "Transactions", "analytics" to "Analytics", "settings" to "Settings"
+    "home" to R.string.nav_home, "history" to R.string.nav_history,
+    "analytics" to R.string.nav_analytics, "settings" to R.string.nav_settings
 )
 
 @Composable
@@ -31,7 +34,8 @@ private fun Tabs(selected: String, navigate: (String) -> Unit) {
     Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLowest)) {
         HorizontalDivider(thickness = .5.dp)
         Row(Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
-            destinations.forEach { (route, label) ->
+            destinations.forEach { (route, title) ->
+                val label = stringResource(title)
                 val active = selected == route
                 val showLabel = !largeType || active
                 val color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -81,6 +85,7 @@ internal fun LedgerApp(
     changeTheme: (ThemeChoice) -> Unit
 ) {
     val controller = rememberNavController()
+    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     var historyFilters by remember { mutableStateOf(Filters()) }
     var reviewFilters by remember { mutableStateOf(Filters(state = State.REVIEW)) }
     val current by controller.currentBackStackEntryAsState()
@@ -106,11 +111,10 @@ internal fun LedgerApp(
         topBar = {
             if (screen !in destinations) {
                 IconButton(onClick = {
-                    if (screen == "documents" && (documentStep is DocumentStep.Preview || documentStep is DocumentStep.Message)) {
-                        documents?.reset()
-                    } else controller.popBackStack()
+                    // Respect an editor's in-flight save and the current selection or document preview.
+                    back?.onBackPressed() ?: controller.popBackStack()
                 }, modifier = Modifier.statusBarsPadding().padding(start = 8.dp)) {
-                    Symbol(R.drawable.ic_arrow_left, 24.dp, description = "Back")
+                    Symbol(R.drawable.ic_arrow_left, 24.dp, description = stringResource(R.string.back))
                 }
             }
         }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
@@ -58,12 +59,12 @@ fun BatchEdit(rows: List<Entry>, actions: LedgerActions, finish: () -> Unit) {
         "Apply changes", { confirm = false }
     ) {
         confirm = false
-        save.run(finish) { actions.editMany(rows, updated, learn && changes.category != null) }
+        save.run(finish, closeOnSuccess = true) { actions.editMany(rows, updated, learn && changes.category != null) }
     }
-    Page {
+    Editor(save, stringResource(R.string.save_changes), valid, submit = { confirm = true }, cancel = finish) {
         Title("Edit ${rows.size} entries")
         Caption("Leave a field unchanged to keep each entry’s current value.")
-        OptionalChoice("Category", changes.category, Category.entries, name = { it.label }) {
+        OptionalChoice(stringResource(R.string.category), changes.category, Category.entries, name = { it.label }) {
             changes = changes.copy(category = it)
         }
         if (changes.category != null) {
@@ -72,11 +73,11 @@ fun BatchEdit(rows: List<Entry>, actions: LedgerActions, finish: () -> Unit) {
         OptionalChoice("Status", changes.state, State.entries, name = { it.label() }) {
             changes = changes.copy(state = it)
         }
-        OptionalChoice("Transaction type", changes.kind, Kind.entries, name = { it.label }) {
+        OptionalChoice(stringResource(R.string.entry_kind), changes.kind, Kind.entries, name = { it.label }) {
             changes = changes.copy(kind = it)
         }
         if (rows.all { it.manual }) {
-            OptionalChoice("Source", changes.source, Source.entries, name = { it.label }) {
+            OptionalChoice(stringResource(R.string.source), changes.source, Source.entries, name = { it.label }) {
                 changes = changes.copy(source = it)
             }
         }
@@ -108,10 +109,6 @@ fun BatchEdit(rows: List<Entry>, actions: LedgerActions, finish: () -> Unit) {
         if (date.isNotBlank() && (changes.day == null || !validTimes)) {
             Caption("Use a valid date that keeps every entry in the past.")
         }
-        Spacer(Modifier.height(12.dp))
-        save.Feedback()
-        Primary("Save changes", valid && !save.busy) { confirm = true }
-        Link("Cancel", finish)
     }
 }
 

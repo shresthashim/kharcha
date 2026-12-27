@@ -114,11 +114,11 @@ class AppTest {
         ui.captureFixture("settings-night")
         ui.runOnIdle { screen.intValue = 2 }
         ui.onNodeWithText("Amount in NPR").performTextInput("249.50")
-        ui.onNodeWithText("Source").performScrollTo().performClick()
-        ui.onNodeWithText("eSewa").performClick()
+        ui.onNodeWithText("Cash").assertIsSelected()
+        ui.onNodeWithText("eSewa").performScrollTo().performClick().assertIsSelected()
         ui.onNodeWithText("Add entry").performScrollTo()
         ui.captureFixture("expense-night")
-        ui.onNodeWithText("Save entry").performScrollTo().assertIsEnabled()
+        ui.onNodeWithText("Save entry").assertIsEnabled()
         ui.runOnIdle { screen.intValue = 3 }
         ui.waitUntil(5000) { ui.onAllNodesWithText("Juniper Cafe").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Filters").performClick()
