@@ -15,3 +15,9 @@ Exported Room schema v1. Local debug packaging, manifest inspection, instrumenta
 ## Transfer reconciliation
 
 Exported schema v2 and added a v1 migration test. Local debug build, lint, manifest audit, instrumentation compilation and 17 unit tests passed. The synthetic NPR 5,000 top-up plus NPR 1,200 payment reports only NPR 1,200 spent. The first two emulator tracking tests passed, but the screenshot export step failed. A corrected collection path is being verified.
+
+## Local reporting
+
+Detection PR #3 passed both Android 15 UI tests. Ledger PR #4 passed seven instrumentation tests, including SQLCipher reopening, missing keys, concurrent writes, duplicate treatment and replay after edits. Verified packaged permissions and inspected the narrow light and enlarged dark tracking screenshots. The next pass will shorten the Android labels and bring the synthetic host in line with activity insets.
+
+Local reporting uses schema v3 for monthly limits. All 23 JVM tests passed. Reporting covers confirmed activity in Kathmandu time, remembers explicit merchant corrections, and keeps cash and refunds separate. Device coverage still requires #1.

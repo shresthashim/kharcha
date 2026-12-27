@@ -37,6 +37,7 @@ internal fun Detection.mayRepeat(prior: Entry): Boolean {
 data class LedgerState(
     val rows: List<Entry> = emptyList(),
     val lastSeen: Map<Source, Long> = emptyMap(),
+    val budgets: List<Budget> = emptyList(),
     val loading: Boolean = false,
     val failed: Boolean = false
 )
@@ -47,8 +48,8 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
 
     fun observe(): Flow<LedgerState> = flow {
         val dao = db.dao()
-        emitAll(combine(dao.observe(), dao.lastSeen()) { rows, stamps ->
-            LedgerState(rows, stamps.associate { it.source to it.time })
+        emitAll(combine(dao.observe(), dao.lastSeen(), dao.limits()) { rows, stamps, limits ->
+            LedgerState(rows, stamps.associate { it.source to it.time }, limits)
         })
     }.flowOn(Dispatchers.IO).catch { emit(LedgerState(failed = true)) }
 
@@ -99,7 +100,7 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
             source = row.source, time = row.time, value = row.value, kind = row.kind,
             state = if (possibleDuplicate) State.REVIEW else row.state,
             merchant = row.merchant, reference = row.reference, balance = row.balance,
-            category = if (row.kind == Kind.FEE) Category.CHARGES else Category.UNKNOWN,
+            category = classify(row.merchant, row.kind, rule(merchantKey(row.merchant))),
             batchId = batch, possibleDuplicate = possibleDuplicate
         )
         val id = insert(entry)
@@ -135,12 +136,19 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
         ))
     }
 
-    suspend fun edit(original: Entry, updated: Entry) = write {
+    suspend fun saveBudget(budget: Budget) = write { limit(budget) }
+
+    suspend fun removeBudget(budget: Budget) = write { forget(budget) }
+
+    suspend fun edit(original: Entry, updated: Entry, learnCategory: Boolean = true) = write {
         require(original.id == updated.id && original == entry(original.id))
         require(updated.source == original.source && updated.batchId == original.batchId)
         if (updated.kind != original.kind || updated.value != original.value ||
             updated.state != original.state || updated.time != original.time
         ) detach(original)
+        if (learnCategory && updated.merchant.isNotBlank() && updated.category != original.category &&
+            updated.state == State.CONFIRMED && updated.expense != 0L
+        ) learn(MerchantRule(merchantKey(updated.merchant), updated.category))
         update(updated.copy(corrected = true, possibleDuplicate = false))
     }
 

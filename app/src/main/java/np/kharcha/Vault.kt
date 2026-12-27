@@ -39,7 +39,7 @@ object Vault {
         Logger.setTarget(NoopTarget())
         val passphrase = keyFor(context, name)
         return Room.databaseBuilder(context, LedgerDb::class.java, name)
-            .addMigrations(transfersMigration)
+            .addMigrations(transfersMigration, budgetsMigration)
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .build()
     }
