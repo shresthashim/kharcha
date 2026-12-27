@@ -30,7 +30,7 @@ class EntryFlowTest {
             KharchaTheme(false) {
                 LedgerApp(
                     Dashboard(data, data.rows.overview(today)), Access(false, emptySet(), false),
-                    Connection(), Options(true), actions
+                    Connection(), Options(true), actions, testPrivacy
                 ) {}
             }
         }

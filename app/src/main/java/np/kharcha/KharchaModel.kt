@@ -1,5 +1,9 @@
 package np.kharcha
 
+import android.os.SystemClock
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,7 +24,10 @@ class KharchaModel @Inject constructor(
     capture: Capture
 ) : ViewModel() {
     private val visible = SharingStarted.WhileSubscribed(5_000)
-    val options = preferences.options.stateIn(viewModelScope, visible, null)
+    private val reloadSettings = MutableStateFlow(0)
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val options = reloadSettings.flatMapLatest { preferences.options }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val connection = capture.connection
     val actions = LedgerActions.from(ledger)
     private val refresh = MutableStateFlow(0)
@@ -38,6 +45,54 @@ class KharchaModel @Inject constructor(
         Dashboard(state, state.rows.overview(date))
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, visible, null)
 
+    var session by mutableStateOf(Session())
+        private set
+    private var challenge: Challenge? = null
+    private var requestedDelay: LockDelay? = null
+
+    fun leave() {
+        session = session.leave(options.value?.lock ?: LockDelay.IMMEDIATE, SystemClock.elapsedRealtime())
+    }
+
+    fun resume() {
+        session = session.resume(options.value?.lock ?: LockDelay.IMMEDIATE, SystemClock.elapsedRealtime())
+    }
+
+    fun lockNow() { session = Session() }
+
+    fun begin(action: Challenge, delay: LockDelay?, prompt: SystemPrompt) {
+        if (challenge != null) return
+        challenge = action
+        requestedDelay = delay
+        try {
+            prompt.request(action)
+        } catch (_: IllegalStateException) {
+            authenticated(false) {}
+        }
+    }
+
+    fun authenticated(success: Boolean, erase: () -> Unit) {
+        val action = challenge ?: return
+        val delay = requestedDelay
+        challenge = null
+        requestedDelay = null
+        if (!success) {
+            warning.value = "Verification was cancelled or unavailable. Try again when Android authentication is available."
+            return
+        }
+        when (action) {
+            Challenge.ERASE -> erase()
+            Challenge.UNLOCK -> session = Session.verified()
+            Challenge.CHANGE_LOCK -> if (delay != null) {
+                session = Session.verified()
+                save { preferences.lock(delay) }
+            }
+        }
+    }
+
+    fun resetFailed() { warning.value = "Could not clear data. Check notification access and Android app settings." }
+
+    fun retrySettings() { reloadSettings.update { it + 1 } }
     fun retry() { refresh.update { it + 1 } }
     fun acknowledge() { warning.value = null }
     fun finishSetup() = save { preferences.finishSetup() }

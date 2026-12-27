@@ -49,6 +49,7 @@ fun SettingsPage(options: Options, changeTheme: (ThemeChoice) -> Unit, navigate:
         Section("Appearance")
         Choice("Theme", options.theme, ThemeChoice.entries, { it.label }, changeTheme)
         Section("Privacy")
+        Link("Privacy and security") { navigate("privacy") }
         Caption("Kharcha stores records in an encrypted database on this phone. Your ledger is excluded from Android backups.")
         Section("About")
         Caption("Reporting uses Nepal time and Gregorian dates. Weeks start on Sunday.")

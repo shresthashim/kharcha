@@ -1,5 +1,6 @@
 package np.kharcha
 
+import android.app.ActivityManager
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -19,10 +20,43 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : FragmentActivity() {
     private val model: KharchaModel by viewModels()
 
+    private lateinit var prompt: SystemPrompt
+
+    private fun erase() {
+        if (inspectAccess().granted) {
+            model.resetFailed()
+            return
+        }
+        try {
+            if (!getSystemService(ActivityManager::class.java).clearApplicationUserData()) model.resetFailed()
+        } catch (_: SecurityException) {
+            model.resetFailed()
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        model.resume()
+    }
+
+    override fun onStop() {
+        if (!isChangingConfigurations) model.leave()
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
+        prompt = SystemPrompt(this) { verified -> model.authenticated(verified, ::erase) }
+        val privacy = PrivacyActions(
+            prompt::available, { model.begin(Challenge.CHANGE_LOCK, it, prompt) }, model::lockNow,
+            { model.begin(Challenge.UNLOCK, null, prompt) },
+            {
+                if (model.options.value?.lock == LockDelay.OFF) erase()
+                else model.begin(Challenge.ERASE, null, prompt)
+            }
+        )
         setContent {
             val options by model.options.collectAsStateWithLifecycle()
             val dark = when (options?.theme) {
@@ -40,11 +74,12 @@ class MainActivity : FragmentActivity() {
                     }
                     when {
                         settings == null -> Loading()
-                        settings.failed -> Failure("Settings unavailable") { recreate() }
+                        settings.failed -> Failure("Settings unavailable", model::retrySettings)
+                        !model.session.canShow(settings.lock) -> Locked(privacy)
                         !settings.onboarded -> Box(Modifier.safeDrawingPadding()) {
                             Welcome(rememberAccess(), model::finishSetup)
                         }
-                        else -> LedgerContent(model, settings)
+                        else -> LedgerContent(model, settings, privacy)
                     }
                 }
             }
@@ -53,14 +88,14 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
-private fun LedgerContent(model: KharchaModel, options: Options) {
+private fun LedgerContent(model: KharchaModel, options: Options, privacy: PrivacyActions) {
     val state by model.dashboard.collectAsStateWithLifecycle()
     val status by model.connection.collectAsStateWithLifecycle()
     val view = state
     when {
         view == null -> Loading()
         view.data.failed -> Failure("Encrypted ledger unavailable", model::retry)
-        else -> LedgerApp(view, rememberAccess(), status.copy(lastSeen = view.data.lastSeen), options, model.actions, model::theme)
+        else -> LedgerApp(view, rememberAccess(), status.copy(lastSeen = view.data.lastSeen), options, model.actions, privacy, model::theme)
     }
 }
 

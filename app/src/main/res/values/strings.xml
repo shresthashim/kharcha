@@ -6,4 +6,11 @@
     <string name="manual_access">In Android Settings, find Notification access and select Kharcha.</string>
     <string name="access_scope">Android grants access to notifications from all apps. Kharcha checks the source first and reads only eSewa and NIC ASIA MoBank on this profile.</string>
     <string name="coverage">A connection does not guarantee coverage. After reconnecting, Kharcha can only recover notifications still active in Android. Check your statements for gaps.</string>
+    <string name="unlock_title">Unlock Kharcha</string>
+    <string name="change_lock">Change app lock</string>
+    <string name="erase_title">Erase Kharcha data</string>
+    <string name="locked">Kharcha is locked</string>
+    <string name="verify_identity">Verify your identity in Android to view your records.</string>
+    <string name="unlock_unavailable">No supported verification method is available. Check your screen lock and biometric settings in Android.</string>
+    <string name="unlock">Unlock</string>
 </resources>
