@@ -79,3 +79,13 @@ PR #13 passed 39 Android 15 tests and PR #14 passed 42. Switched the manual edit
 Passed 38 JVM tests and 46 Android 9 tests, including retry, rapid taps, a leap date, 160% type, a short editing viewport and a source correction among equal-value entries. All 19 repeated interface checks passed at 320 dp. Inspected the light bank income and dark eSewa expense forms and theme controls at both widths. Verified that both PNGs in the APK match the downloaded artwork byte for byte. The build, APK signature, 16 KiB ZIP alignment and manifest checks passed. Lint reported 0 errors, one target SDK notice and 16 build or dependency version notices.
 
 Reran the four database-backed entry flows with the software keyboard enabled. All four passed. A scoped check of the disposable app's log buffer found no selected synthetic fixture labels or fatal exceptions. No logs were retained or published.
+
+## Evaluation package
+
+The reviewed application commit is 5c414fd in [PR #15](https://github.com/shresthashim/kharcha/pull/15). Updated the installation guide, screenshots, architecture, release checklist, roadmap, privacy limits and contribution instructions. Kept the baseline on main for the owner's review. Each feature branch builds on the previous branch.
+
+Installed the signed debug deliverable on a clean disposable API 28 emulator with no active default network. Android launched the activity, relaunched it after a force-stop and passed the offline first-run and lock test. The local debug APK targets API 36 with minimum API 28 and includes arm64-v8a, armeabi-v7a, x86 and x86_64. Signature, manifest, ZIP alignment, packaged icons and license assets were checked. A trial source archive matched 168 tracked files. Validated 44 local Markdown references and parsed all 56 XML and SVG resources.
+
+The remaining hardware validation, proprietary spreadsheet formats and owner release decisions are listed in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) and [RELEASE_NOTES.md](RELEASE_NOTES.md). No real provider behavior was validated and no production build was published.
+
+The release build and release lint passed locally for inspection. Both packaged manifests passed the same permission audit. ZIP alignment and the 64-bit native load segments were checked for 16 KiB compatibility. Release lint has one target SDK warning. Debug lint has that warning and 16 version notices. The unsigned output is excluded from the user deliverables.
