@@ -88,7 +88,13 @@ fun Analytics(view: Dashboard, budgets: () -> Unit) {
             Breakdown(metrics)
         }
         Section("By source")
-        Source.entries.forEach { Fact(it.label, money(metrics.sources[it] ?: 0L)) }
+        Source.entries.forEach { source ->
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SourceMark(source, 28.dp)
+                Fact(source.label, money(metrics.sources[source] ?: 0L))
+            }
+        }
         Spacer(Modifier.height(16.dp))
         Caption("Only confirmed records are included. Missed transactions can change these totals.")
     }

@@ -104,7 +104,7 @@ fun Home(view: Dashboard, access: Access, status: Connection, navigate: (String)
             Source.entries.forEach { source ->
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Symbol(source.icon(), 19.dp, MaterialTheme.colorScheme.primary)
+                    SourceMark(source, 28.dp)
                     Fact(source.label, money(month.sources[source] ?: 0))
                 }
             }

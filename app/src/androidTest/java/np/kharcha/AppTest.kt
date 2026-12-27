@@ -92,6 +92,45 @@ class AppTest {
         ui.waitUntil(5000) { ui.onAllNodesWithText("No confirmed records").fetchSemanticsNodes().isNotEmpty() }
     }
 
+    @Test fun nightWelcomeManualExpenseAndSettings() {
+        val screen = mutableIntStateOf(0)
+        val view = demo()
+        ui.setContent {
+            KharchaTheme(true) {
+                Surface(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    when (screen.intValue) {
+                        0 -> Welcome(access.copy(granted = false)) { screen.intValue = 1 }
+                        1 -> SettingsPage(Options(true, ThemeChoice.DARK), {}, {})
+                        2 -> EditEntry(null, testActions) {}
+                        3 -> History(view.data.rows, false, testActions, Filters(), {}, {}, {})
+                        else -> Home(view, access, connected) {}
+                    }
+                }
+            }
+        }
+        ui.captureFixture("welcome-night")
+        ui.onNodeWithText("Continue without access").performScrollTo().performClick()
+        ui.onNodeWithText("Privacy and security").assertExists()
+        ui.captureFixture("settings-night")
+        ui.runOnIdle { screen.intValue = 2 }
+        ui.onNodeWithText("Amount in NPR").performTextInput("249.50")
+        ui.onNodeWithText("Source").performScrollTo().performClick()
+        ui.onNodeWithText("eSewa").performClick()
+        ui.onNodeWithText("Add entry").performScrollTo()
+        ui.captureFixture("expense-night")
+        ui.onNodeWithText("Save entry").performScrollTo().assertIsEnabled()
+        ui.runOnIdle { screen.intValue = 3 }
+        ui.waitUntil(5000) { ui.onAllNodesWithText("Juniper Cafe").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Filters").performClick()
+        ui.captureFixture("filters-night")
+        ui.onNodeWithText("Payment source").performClick()
+        ui.onNodeWithText("NIC ASIA").performClick()
+        ui.onNodeWithText("Apply filters").performScrollTo().assertIsEnabled()
+        ui.runOnIdle { screen.intValue = 4 }
+        ui.onNodeWithText("Spending by source").performScrollTo()
+        ui.captureFixture("providers-night")
+    }
+
     @Test fun welcomeExplainsAccessAndSkip() {
         var skipped = false
         ui.setContent {

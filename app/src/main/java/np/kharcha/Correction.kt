@@ -97,7 +97,7 @@ fun EditEntry(entry: Entry?, actions: LedgerActions, finish: () -> Unit) {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     if (original.manual) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Symbol(source.icon(), color = MaterialTheme.colorScheme.primary)
+                            SourceMark(source, 24.dp)
                             Choice("Source", source, Source.entries, { it.label }) { source = it }
                         }
                     }

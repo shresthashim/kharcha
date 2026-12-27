@@ -68,7 +68,7 @@ fun Tracking(access: Access, connection: Connection) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Symbol(source.icon(), 20.dp, MaterialTheme.colorScheme.primary)
+                    SourceMark(source, 28.dp)
                     Text(source.label, style = MaterialTheme.typography.titleMedium)
                 }
                 Fact("App status", if (source in access.available) "Installed" else "Unavailable")

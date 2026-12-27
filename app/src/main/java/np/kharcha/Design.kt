@@ -2,6 +2,7 @@ package np.kharcha
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -37,10 +38,7 @@ internal fun Symbol(
 internal fun Brand(inverted: Boolean = false) {
     val ink = if (inverted) Color.White else MaterialTheme.colorScheme.onSurface
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp))
-            .background(if (inverted) ice else MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-            Symbol(R.drawable.ledger, 46.dp, if (inverted) pine else MaterialTheme.colorScheme.onPrimary)
-        }
+        Image(painterResource(R.drawable.kharcha), null, Modifier.size(38.dp))
         Text("Kharcha", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = ink)
     }
 }
@@ -80,10 +78,19 @@ internal fun AddButton(click: () -> Unit) {
     }
 }
 
-internal fun Source.icon() = when (this) {
-    Source.CASH -> R.drawable.ic_banknote
-    Source.WALLET -> R.drawable.ic_wallet
-    Source.BANK -> R.drawable.ic_landmark
+@Composable
+internal fun SourceMark(source: Source, size: Dp = 32.dp) {
+    if (source == Source.CASH) {
+        Emblem(R.drawable.ic_banknote to Accent.MINT, size)
+    } else {
+        val asset = when (source) {
+            Source.WALLET -> R.drawable.esewa
+            Source.BANK -> R.drawable.mobank
+            Source.CASH -> return
+        }
+        // The adjacent source label supplies the spoken name. Preserve official app colors.
+        Image(painterResource(asset), null, Modifier.size(size).clip(RoundedCornerShape(size * .24f)))
+    }
 }
 
 internal enum class Accent(val light: Long, val dark: Long) {

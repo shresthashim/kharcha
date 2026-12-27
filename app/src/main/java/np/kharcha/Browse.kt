@@ -216,7 +216,13 @@ fun Details(entry: Entry, actions: LedgerActions, edit: () -> Unit, close: () ->
         Section("Record")
         SurfaceGroup {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Fact("Source", entry.source.label)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Caption("Source", Modifier.weight(1f))
+                    SourceMark(entry.source, 24.dp)
+                    Text(entry.source.label, style = MaterialTheme.typography.titleSmall)
+                }
+                Spacer(Modifier.height(4.dp))
                 Fact("Type", entry.kind.label)
                 Fact("Category", entry.category.label)
                 HorizontalDivider()

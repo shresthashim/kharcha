@@ -127,8 +127,11 @@ fun EntryLine(row: Entry, selected: Boolean? = null, onLongPress: (() -> Unit)? 
                     maxLines = if (stacked) 2 else 1, overflow = TextOverflow.Ellipsis)
                 if (!stacked) Text(amount, style = amountStyle, color = color)
             }
-            Text(detailText, style = MaterialTheme.typography.bodySmall, color = ink.onSurfaceVariant, maxLines = 2,
-                overflow = TextOverflow.Ellipsis)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (row.source != Source.CASH) SourceMark(row.source, 15.dp)
+                Text(detailText, style = MaterialTheme.typography.bodySmall, color = ink.onSurfaceVariant, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis)
+            }
             if (stacked) Text(amount, style = amountStyle, color = color)
         }
     }
@@ -228,6 +231,11 @@ fun <T> Choice(label: String, selected: T, items: List<T>, name: (T) -> String, 
             items.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(name(option), style = MaterialTheme.typography.bodyMedium) },
+                    leadingIcon = when (option) {
+                        is Source -> { { SourceMark(option, 26.dp) } }
+                        is Category -> { { Emblem(option.mark(), 30.dp) } }
+                        else -> null
+                    },
                     trailingIcon = {
                         if (option == selected) Symbol(R.drawable.ic_check, 18.dp, MaterialTheme.colorScheme.primary)
                     },

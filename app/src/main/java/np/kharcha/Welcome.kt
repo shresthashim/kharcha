@@ -31,8 +31,8 @@ fun Welcome(access: Access, finish: () -> Unit) {
             Source.providers.forEachIndexed { index, source ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Emblem(source.icon() to if (index == 0) Accent.MINT else Accent.ROSE, 36.dp)
-                    Text(source.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    SourceMark(source, 36.dp)
+                    Text(if (source == Source.BANK) "NIC ASIA MoBank" else source.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                     Text(if (source in access.available) "Installed" else "Unavailable",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
