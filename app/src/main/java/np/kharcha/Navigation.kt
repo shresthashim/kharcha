@@ -69,13 +69,15 @@ private fun Tabs(selected: String, navigate: (String) -> Unit) {
 }
 
 @Composable
-fun LedgerApp(
+internal fun LedgerApp(
     view: Dashboard,
     access: Access,
     status: Connection,
     options: Options,
     actions: LedgerActions,
     privacy: PrivacyActions,
+    documents: DocumentModel? = null,
+    pick: (DocumentTask) -> Unit = {},
     changeTheme: (ThemeChoice) -> Unit
 ) {
     val controller = rememberNavController()
@@ -92,11 +94,22 @@ fun LedgerApp(
             }
         }
     }
+    val documentStep = documents?.step
+    // The system picker can trigger immediate locking and replace the navigation host.
+    val resumeDocument = documentStep is DocumentStep.Chosen || documentStep is DocumentStep.Message ||
+        documentStep is DocumentStep.Preview
+    LaunchedEffect(resumeDocument) {
+        if (resumeDocument && screen != "documents") navigate("documents")
+    }
     Scaffold(
         bottomBar = { if (screen in destinations) Tabs(screen, navigate) },
         topBar = {
             if (screen !in destinations) {
-                IconButton(onClick = { controller.popBackStack() }, modifier = Modifier.statusBarsPadding().padding(start = 8.dp)) {
+                IconButton(onClick = {
+                    if (screen == "documents" && (documentStep is DocumentStep.Preview || documentStep is DocumentStep.Message)) {
+                        documents?.reset()
+                    } else controller.popBackStack()
+                }, modifier = Modifier.statusBarsPadding().padding(start = 8.dp)) {
                     Symbol(R.drawable.ic_arrow_left, 24.dp, description = "Back")
                 }
             }
@@ -122,6 +135,9 @@ fun LedgerApp(
             composable("analytics") { Analytics(view) { navigate("budgets") } }
             composable("budgets") { Budgets(view, actions) }
             composable("settings") { SettingsPage(options, changeTheme, navigate) }
+            composable("documents") {
+                if (documents != null) Documents(view, documents, pick)
+            }
             composable("privacy") { Privacy(options, access, privacy) }
             composable("tracking") {
                 Page {

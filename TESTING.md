@@ -17,3 +17,7 @@ Run `python3 scripts/audit_manifest.py` after packaging. This checks the APK per
 Use an empty disposable emulator with notification access off. Add synthetic income of NPR 120.25 from Home. Verify both the database insert and the return to Home. Edit it to NPR 75.50, cancel a delete and then confirm deletion. Repeat from Transactions with Select or long press. Select a single payment among equal amounts and confirm that the adjacent entry is unchanged. Filter to two of three entries before Select all, edit the matching pair, then delete the pair. The hidden row must survive.
 
 The Android 9 test host writes opted-in fixture images only to private files. Copy them with adb run-as on the disposable debug emulator before uninstalling. Newer CI emulators publish the synthetic fixture directory in their test reports. Real user activity remains protected.
+
+## Documents
+
+Run DocumentTest and StatementDbTest for the Android intent contract, URI filtering, cancellation, synthetic lock transition, no-write preview, duplicate checks, portable identity, edit and deletion replay, invalid files, report dates and PDF rendering. Most tests use controlled streams. On a test device, repeat with Android Files and a private folder using the synthetic CSV in STATEMENTS.md. Verify cancel, review, repeated import, loss of access, lock during selection and an interrupted save. Remove exported test files afterward.

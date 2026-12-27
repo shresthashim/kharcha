@@ -20,6 +20,7 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : FragmentActivity() {
     private val model: KharchaModel by viewModels()
 
+    private val chooseDocument = registerForActivityResult(LocalDocument()) { model.documents.returned(it) }
     private lateinit var prompt: SystemPrompt
 
     private fun erase() {
@@ -79,7 +80,7 @@ class MainActivity : FragmentActivity() {
                         !settings.onboarded -> Box(Modifier.safeDrawingPadding()) {
                             Welcome(rememberAccess(), model::finishSetup)
                         }
-                        else -> LedgerContent(model, settings, privacy)
+                        else -> LedgerContent(model, settings, privacy) { chooseDocument.launch(it) }
                     }
                 }
             }
@@ -88,14 +89,19 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
-private fun LedgerContent(model: KharchaModel, options: Options, privacy: PrivacyActions) {
+private fun LedgerContent(
+    model: KharchaModel, options: Options, privacy: PrivacyActions, pick: (DocumentTask) -> Unit
+) {
     val state by model.dashboard.collectAsStateWithLifecycle()
     val status by model.connection.collectAsStateWithLifecycle()
     val view = state
     when {
         view == null -> Loading()
         view.data.failed -> Failure("Encrypted ledger unavailable", model::retry)
-        else -> LedgerApp(view, rememberAccess(), status.copy(lastSeen = view.data.lastSeen), options, model.actions, privacy, model::theme)
+        else -> LedgerApp(
+            view, rememberAccess(), status.copy(lastSeen = view.data.lastSeen), options, model.actions,
+            privacy, model.documents, pick, model::theme
+        )
     }
 }
 
