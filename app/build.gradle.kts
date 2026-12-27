@@ -32,6 +32,11 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
+    constraints {
+        implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1") {
+            because("Room migration serializers require default methods introduced in 1.8.1")
+        }
+    }
     val compose = platform("androidx.compose:compose-bom:2025.10.01")
     implementation(compose)
     androidTestImplementation(compose)
