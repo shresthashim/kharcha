@@ -1,5 +1,7 @@
 package np.kharcha
 
+import java.text.Normalizer
+
 internal inline fun readApproved(packageName: String, time: Long, content: () -> String?): Detection? {
     val source = Source.approved(packageName) ?: return null
     return Parser.parse(source, time, content() ?: return null)
@@ -33,35 +35,54 @@ private object BankParser : ProviderParser {
 }
 
 object Parser {
+    private val format = Regex("""\p{Cf}""")
+    private val spacing = Regex("""[\s\p{Z}]+""")
     private val reject = Regex(
-        """o[. -]*t[. -]*p|\bcode\b|one[\s-]*time|pass(?:word|code)|secret|\bpin\b|verification|security code|login|cvv|""" +
-            """incomplete|fail|declin|unsuccess|pend|process(?:ing)?\b|request|revers|cancel|reject|""" +
-            """not\s|couldn|wasn|will be|due\b|scheduled|offer|cashback|reward|win\b|""" +
-            """discount|promo|save\b|earn\b|up to|please|click|https?://|[?]|""" +
-            """ओटिपी|ओटीपी|पासवर्ड|असफल|अनुरोध|बाँकी छ|प्रक्रियामा|प्रमाणीकरण|छुट|गर्नुहोस्"""
+        """(?:^|[^\p{L}])(?:[mt]?o[.\s_-]*t[.\s_-]*p|[mt]?[\s.-]*pin(?!\p{L}))|o[.\s_-]*t[.\s_-]*p(?!\p{L})|\bcode\b|one[\s-]*(?:time|use)|""" +
+            """pass[\s-]*(?:word|code)|secret|verif(?:y|ication)|authenticate|login|log in|sign in|cvv|""" +
+            """incomplete|fail|declin|unsuccess|\bpend(?:ing)?\b|process(?:ing)?\b|request|revers|cancel|reject|""" +
+            """\b(?:not|never|will|soon|might|could|would|should|if|due|expired|initiated|awaiting)\b|""" +
+            """may (?:get|be|receive)|couldn|wasn|hasn|haven['’]t|isn['’]t|didn['’]t|scheduled|on hold|unauthori[sz]ed|""" +
+            """offer|cashback|reward|\b(?:win|won|bonus|voucher|prize|advertisement|discount|promo(?:tion(?:al)?)?|save|earn)\b|""" +
+            """up to|please|click|https?://|www\.|[?]|""" +
+            """ओटिपी|ओटीपी|ओ[. ]?ट[िी][. ]?पी|पासवर्ड|पिन कोड|असफल|अनुरोध|बाँकी छ|प्रक्रियामा|प्रमाणीकरण|छुट|गर्नुहोस्"""
+    )
+    private val foreignCurrency = Regex("""\b(?:usd|inr|eur|aud|gbp|cny|jpy|cad|aed|sar|qar|hkd|sgd)(?![a-z])|[$£€₹¥]""")
+    private val genericParty = Regex(
+        """(?:(?:your|my|the) )?(?:bank )?(?:account|wallet|card|balance|self|merchant|recipient|you)""",
+        RegexOption.IGNORE_CASE
     )
     private val currency = Regex("""(?:\bnpr|\brs\.?|रु\.?)\s*:?\s*([0-9][0-9,]*(?:\.[0-9]+)?)(?![0-9.,]*[0-9]|\p{L})""", RegexOption.IGNORE_CASE)
-    private val balanceLabel = Regex("""(?:bal(?:ance)?\.?|available funds|मौज्दात|ब्यालेन्स)\s*(?:is|of)?\s*[:=-]?\s*$""")
-    private val mentionsBalance = Regex("""\bbal(?:ance)?\b|available funds|मौज्दात|ब्यालेन्स""")
-    private val chargeLabel = Regex("""(?:fee|charge|शुल्क)\s*(?:of)?\s*[:=-]?\s*$""")
+    private val splitAmount = Regex("""^(?:\s*[,.:]?\s*[0-9]|\s*%|\s*/\s*\d)""")
+    private val balanceLabel = Regex("""(?:\bbal(?:ance)?\.?|available (?:funds|credit|limit)|मौज्दात|ब्यालेन्स)\s*(?:is|of)?\s*[:=-]?\s*$""")
+    private val mentionsBalance = Regex("""\bbal(?:ance)?\b|available (?:funds|credit|limit)|मौज्दात|ब्यालेन्स""")
+    private val feeMention = Regex("""\bfees?\b|शुल्क""")
+    private val chargeLabel = Regex("""(?:\bfees?\b|\bcharge\b|शुल्क)\s*(?:of)?\s*[:=-]?\s*$""")
     private val credit = Regex("""\b(credited|received|loaded|deposited|refunded)\b|जम्मा भयो|प्राप्त भयो|लोड भयो""")
     private val debit = Regex("""\b(debited|paid|sent|withdrawn|charged|deducted|spent|transferred)\b|भुक्तानी भयो|काटियो|पठाइयो""")
     private val reference = Regex("""\b(?:ref(?:erence)?|txn|transaction)(?:\s*(?:id|no\.?))?\s*[:#-]\s*([a-z0-9-]{4,48})\b""", RegexOption.IGNORE_CASE)
-    private val party = Regex("""\b(?:to|from|at)\s+([\p{L}][\p{L} &'’-]{1,47}?)(?=\s+(?:ref|txn|on|via|for|bal|avl|available|fee|charge|npr|rs\b)|[.,;]|$)""", RegexOption.IGNORE_CASE)
+    private val party = Regex("""\b(?:to|from|at)\s+([\p{L}][\p{L}\p{M} &'’-]{1,47}?)(?=\s+(?:ref|txn|on|via|for|bal|avl|available|fee|charge|npr|rs\b)|[.,;]|$)""", RegexOption.IGNORE_CASE)
 
-    fun safePreview(text: String) = !reject.containsMatchIn(text.lowercase())
+    private fun normalize(text: String) = Normalizer.normalize(text, Normalizer.Form.NFKC)
+        .replace(format, "").replace(spacing, " ").trim()
+        .map { if (it in '०'..'९') '0' + (it - '०') else it }.joinToString("")
+
+    private fun unsafe(text: String) = reject.containsMatchIn(text) || foreignCurrency.containsMatchIn(text)
+
+    fun safePreview(text: String) = text.length <= 1000 && !unsafe(normalize(text).lowercase())
 
     fun parse(source: Source, time: Long, input: String): Detection? {
         if (source !in Source.providers || input.length !in 4..1000 || time <= 0) return null
-        val original = input.map { if (it in '०'..'९') '0' + (it - '०') else it }
-            .joinToString("").replace(Regex("""[\s\p{Z}]+"""), " ").trim()
+        val original = normalize(input)
         val text = original.lowercase()
-        if (reject.containsMatchIn(text)) return null
+        if (text.length > 1000 || unsafe(text)) return null
         var value: Long? = null
         var balance: Long? = null
         var fee: Long? = null
         for (match in currency.findAll(text)) {
             val before = text.take(match.range.first)
+            // Never accept only the first group of an unsupported price such as “1 000”.
+            if (splitAmount.containsMatchIn(text.substring(match.range.last + 1))) return null
             val number = match.groupValues[1].removeSuffix(",")
             val parsed = paisa(number)
             when {
@@ -86,7 +107,7 @@ object Parser {
         val kind = when {
             value == null && fee != null && outgoing -> Kind.FEE
             refund && !outgoing -> Kind.REFUND
-            "charged" in text && !incoming && fee == null -> Kind.FEE
+            "charged" in text && !incoming && fee == null && feeMention.containsMatchIn(text) -> Kind.FEE
             else -> provider.classify(text, incoming || (load && !outgoing))
         }
         val uncertain = incoming == outgoing || kind in setOf(Kind.LOAD, Kind.FUND, Kind.REMIT, Kind.SETTLE) ||
@@ -94,7 +115,7 @@ object Parser {
         return Detection(
             source, time, value ?: fee?.takeIf { kind == Kind.FEE } ?: return null, kind,
             if (uncertain) State.REVIEW else State.CONFIRMED,
-            party.find(original)?.groupValues?.get(1)?.trim().orEmpty(),
+            party.find(original)?.groupValues?.get(1)?.trim()?.takeUnless(genericParty::matches).orEmpty(),
             reference.find(original)?.groupValues?.get(1).orEmpty(),
             balance, fee.takeIf { value != null }
         )

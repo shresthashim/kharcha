@@ -51,7 +51,7 @@ suspend fun Ledger.importStatement(preview: StatementPreview): Int = write {
     var added = 0
     for ((item, duplicate) in checked.rows) {
         if (duplicate) continue
-        added += addOnce(item.detection, item.identifier, batch, item.category, item.note)
+        added += addOnce(item.detection, item.identifier, batch, item.category, item.note).count
     }
     check(added == checked.newCount)
     added

@@ -14,6 +14,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -86,6 +87,8 @@ class Capture @Inject constructor(private val ledger: Ledger) {
                     val latest = maxOf(row.time, it.lastSeen[row.source] ?: 0L)
                     it.copy(lastSeen = it.lastSeen + (row.source to latest), captureFailed = false)
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 // Malformed extras and storage exceptions must never be logged with their values.
                 failed()

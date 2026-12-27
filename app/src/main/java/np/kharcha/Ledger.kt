@@ -61,45 +61,75 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
     suspend fun record(row: Detection, notificationKey: String, postedAt: Long): Int = write {
         require(row.source in Source.providers)
         val event = digest("notification", notificationKey, postedAt)
-        var added = addOnce(row, event)
+        val principal = addOnce(row, event)
+        var added = principal.count
         row.fee?.let { fee ->
             val charge = row.copy(
                 kind = Kind.FEE, value = fee, fee = null, balance = null,
-                state = if (row.kind in setOf(Kind.FUND, Kind.REMIT)) State.CONFIRMED else row.state
+                state = when {
+                    principal.ambiguous -> State.REVIEW
+                    row.kind == Kind.FUND || row.kind == Kind.REMIT -> State.CONFIRMED
+                    else -> row.state
+                }
             )
-            added += addOnce(charge, event)
+            added += addOnce(charge, event).count
         }
         if (row.time > (detected(row.source) ?: 0L)) stamp(Stamp(row.source, row.time))
         added
     }
 
+    internal data class Insertion(val count: Int, val ambiguous: Boolean = false)
+
     internal suspend fun LedgerDao.addOnce(
         row: Detection, event: String, batch: Long? = null, explicitCategory: Category? = null, note: String = ""
-    ): Int {
+    ): Insertion {
         val keys = row.receipts(event)
-        val matches = receipts(keys)
-        if (matches.isNotEmpty()) {
-            val id = matches.first().entryId
-            val unseen = keys - matches.map { it.digest }.toSet()
-            if (unseen.isNotEmpty()) remember(unseen.map { Receipt(it, id) })
-            // An expanded update may supply details missing in the first delivery.
-            val current = id?.let { entry(it) }
-            if (current != null && !current.corrected && current.value == row.value) {
-                val enriched = current.copy(
-                    merchant = current.merchant.ifBlank { row.merchant },
-                    reference = current.reference.ifBlank { row.reference },
-                    balance = current.balance ?: row.balance,
-                    balanceTime = current.balanceTime ?: row.balance?.let { row.time }
+        val matches = receipts(keys).associateBy { it.digest }
+        // Prefer the provider reference over the notification identity, independent of query order.
+        val match = keys.asReversed().firstNotNullOfOrNull(matches::get)
+        if (match != null) {
+            val current = match.entryId?.let { entry(it) }
+            val unseen = keys.filterNot(matches::containsKey)
+            val conflicting = current != null && !current.corrected && (
+                current.value != row.value || current.reference.isNotBlank() && row.reference.isNotBlank() &&
+                    !current.reference.equals(row.reference, ignoreCase = true)
                 )
-                if (current != enriched) {
-                    update(enriched)
-                    reconcile(enriched)
-                }
+            if (conflicting) {
+                // A changed amount is neither evidence of a second completed payment nor a safe overwrite.
+                val identity = digest("conflict", keys.last(), row.value)
+                if (receipts(listOf(identity)).isNotEmpty()) return Insertion(0, true)
+                val reusedReference = keys.size == 2 && keys.last() in matches
+                val disputed = row.copy(state = State.REVIEW, reference = if (reusedReference) "" else row.reference)
+                return insertPayment(disputed, unseen + identity, true, batch, explicitCategory, note)
             }
-            return 0
+            if (unseen.isNotEmpty()) remember(unseen.map { Receipt(it, match.entryId) })
+            if (current != null && !current.corrected) enrich(current, row)
+            return Insertion(0, current == null || current.possibleDuplicate)
         }
         val near = near(row.source, row.value, row.time - 90_000, row.time + 90_000)
-        val possibleDuplicate = near.any(row::mayRepeat)
+        return insertPayment(row, keys, near.any(row::mayRepeat), batch, explicitCategory, note)
+    }
+
+    private suspend fun LedgerDao.enrich(current: Entry, row: Detection) {
+        val merchant = current.merchant.ifBlank { row.merchant }
+        val category = if (merchant != current.merchant && current.category == Category.UNKNOWN) {
+            classify(merchant, current.kind, rule(merchantKey(merchant)))
+        } else current.category
+        val enriched = current.copy(
+            merchant = merchant, category = category, reference = current.reference.ifBlank { row.reference },
+            balance = current.balance ?: row.balance,
+            balanceTime = current.balanceTime ?: row.balance?.let { row.time }
+        )
+        if (current != enriched) {
+            update(enriched)
+            reconcile(enriched)
+        }
+    }
+
+    private suspend fun LedgerDao.insertPayment(
+        row: Detection, keys: List<String>, possibleDuplicate: Boolean, batch: Long?,
+        explicitCategory: Category?, note: String
+    ): Insertion {
         val entry = Entry(
             source = row.source, time = row.time, value = row.value, kind = row.kind,
             state = if (possibleDuplicate && row.state == State.CONFIRMED) State.REVIEW else row.state,
@@ -111,7 +141,7 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
         val id = insert(entry)
         remember(keys.map { Receipt(it, id) })
         reconcile(entry.copy(id = id))
-        return 1
+        return Insertion(1, possibleDuplicate)
     }
 
     private suspend fun LedgerDao.reconcile(row: Entry) {
