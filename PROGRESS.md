@@ -7,3 +7,7 @@ Verified Gradle 8.13 distribution SHA-256 and wrapper launch on JDK 21. Foundati
 ## Detection prototype
 
 Both foundation checks passed after the workflow fix. Confirmed official Play package identifiers, built a debug APK and verified its signature and merged permissions. Nine synthetic parser tests passed. Instrumentation compiled and lint completed without errors. Two tracking UI tests await emulator execution. No real provider notifications were available.
+
+## Encrypted ledger
+
+Exported Room schema v1. Local debug packaging, manifest inspection, instrumentation compilation, lint and 12 unit tests passed. Runtime encryption, callback persistence and concurrent delivery tests are queued for the Android emulator. A reference-free near collision enters review without changing confirmed totals.
