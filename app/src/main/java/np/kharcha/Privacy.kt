@@ -64,7 +64,11 @@ fun Locked(actions: PrivacyActions) {
     val available = rememberAvailable(actions)
     Box(Modifier.safeDrawingPadding()) {
         Page {
-            Spacer(Modifier.height(64.dp))
+            Spacer(Modifier.height(48.dp))
+            Brand()
+            Spacer(Modifier.height(48.dp))
+            Emblem(R.drawable.ic_fingerprint to Accent.MINT, 64.dp)
+            Spacer(Modifier.height(18.dp))
             Title(stringResource(R.string.locked))
             Caption(stringResource(if (available) R.string.verify_identity else R.string.unlock_unavailable))
             Spacer(Modifier.height(24.dp))
@@ -88,6 +92,8 @@ fun Privacy(options: Options, access: Access, actions: PrivacyActions) {
         }
     }
     Page {
+        Emblem(R.drawable.ic_shield_check to Accent.MINT, 52.dp)
+        Spacer(Modifier.height(12.dp))
         Title("Privacy and security")
         Section("App lock")
         Caption(if (Build.VERSION.SDK_INT >= 30)

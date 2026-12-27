@@ -1,22 +1,20 @@
 package np.kharcha
 
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavType
@@ -30,8 +28,8 @@ private val destinations = linkedMapOf(
 @Composable
 private fun Tabs(selected: String, navigate: (String) -> Unit) {
     val largeType = LocalDensity.current.fontScale > 1.15f
-    Column {
-        HorizontalDivider()
+    Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLowest)) {
+        HorizontalDivider(thickness = .5.dp)
         Row(Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
             destinations.forEach { (route, label) ->
                 val active = selected == route
@@ -51,13 +49,19 @@ private fun Tabs(selected: String, navigate: (String) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
                 ) {
                     val description = label.takeUnless { showLabel }
-                    when (route) {
-                        "home" -> Icon(Icons.Outlined.Home, description, tint = color)
-                        "history" -> Icon(Icons.AutoMirrored.Outlined.List, description, tint = color)
-                        "analytics" -> Icon(painterResource(R.drawable.chart), description, tint = color)
-                        else -> Icon(Icons.Outlined.Settings, description, tint = color)
+                    val fill by animateColorAsState(if (active) MaterialTheme.colorScheme.primaryContainer
+                        else Color.Transparent, tween(170), label = "Selected destination")
+                    val icon = when (route) {
+                        "home" -> R.drawable.ic_house
+                        "history" -> R.drawable.ic_arrow_left_right
+                        "analytics" -> R.drawable.ic_chart_no_axes_column
+                        else -> R.drawable.ic_settings_2
                     }
-                    if (showLabel) Text(label, style = MaterialTheme.typography.labelMedium, color = color)
+                    Box(Modifier.width(48.dp).height(30.dp).background(fill, RoundedCornerShape(15.dp)),
+                        contentAlignment = Alignment.Center) {
+                        Symbol(icon, 21.dp, color, description)
+                    }
+                    if (showLabel) Text(label, style = MaterialTheme.typography.labelSmall, color = color)
                 }
             }
         }
@@ -93,7 +97,7 @@ fun LedgerApp(
         topBar = {
             if (screen !in destinations) {
                 IconButton(onClick = { controller.popBackStack() }, modifier = Modifier.statusBarsPadding().padding(start = 8.dp)) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                    Symbol(R.drawable.ic_arrow_left, 24.dp, description = "Back")
                 }
             }
         }

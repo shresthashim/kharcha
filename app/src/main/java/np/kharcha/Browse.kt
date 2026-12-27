@@ -2,6 +2,10 @@ package np.kharcha
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,7 +31,7 @@ fun History(
     var selecting by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    val selection = remember { mutableStateMapOf<Long, Entry>() }
+    val selection = remember(filters) { mutableStateMapOf<Long, Entry>() }
     val save = rememberSaveState()
     val lazyState = androidx.compose.foundation.lazy.rememberLazyListState()
     fun clear() {
@@ -77,10 +81,10 @@ fun History(
     }
     Column(Modifier.fillMaxSize()) {
         if (selecting) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLowest).padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("${chosen.size} selected", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    Link("Cancel", ::clear)
+                    TextButton(onClick = ::clear, enabled = !save.busy) { Text("Cancel") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     val matches = groups.orEmpty().values
@@ -91,9 +95,24 @@ fun History(
                             if (!all) matches.forEach { list -> list.forEach { selection[it.id] = it } }
                         }
                     }
-                    TextButton(onClick = { editing = true }, enabled = chosen.isNotEmpty() && !save.busy) { Text("Edit") }
-                    TextButton(onClick = { deleting = true }, enabled = chosen.isNotEmpty() && !save.busy,
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    val icons = LocalDensity.current.fontScale <= 1.05f
+                    val compact = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                    FilledTonalButton(onClick = { editing = true }, enabled = chosen.isNotEmpty() && !save.busy,
+                        shape = controlShape, contentPadding = compact) {
+                        if (icons) {
+                            Symbol(R.drawable.ic_pencil, 16.dp)
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        Text("Edit")
+                    }
+                    FilledTonalButton(onClick = { deleting = true }, enabled = chosen.isNotEmpty() && !save.busy,
+                        shape = controlShape, contentPadding = compact,
+                        colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer)) {
+                        if (icons) {
+                            Symbol(R.drawable.ic_trash_2, 16.dp)
+                            Spacer(Modifier.width(6.dp))
+                        }
                         Text("Delete")
                     }
                 }
@@ -103,16 +122,56 @@ fun History(
         }
         LazyColumn(Modifier.fillMaxSize(), state = lazyState, contentPadding = PaddingValues(horizontal = edge, vertical = 12.dp)) {
             if (!selecting) item {
-                Title(if (review) "Review" else "Transactions")
-                if (review) Caption("These entries do not affect your totals until confirmed.")
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
                     val active = filters.copy(text = "") != Filters(state = if (review) State.REVIEW else null)
-                    Link(if (active) "Filtered" else "Filters") { filtering = true }
-                    if (!review) Link("Add entry", add)
-                    if (!groups.isNullOrEmpty()) Link("Select") { selecting = true }
+                    val large = LocalDensity.current.fontScale > 1.08f
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val compact = maxWidth < 312.dp || large
+                        Column {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween) {
+                                Title(if (review) "Review" else "Transactions")
+                                if (!compact && !review) AddButton(add)
+                            }
+                            if (review) Caption("These entries do not affect totals until confirmed.")
+                            Spacer(Modifier.height(14.dp))
+                            OutlinedTextField(filters.text, { onFilters(filters.copy(text = it.take(100))) },
+                                singleLine = true, label = { Text("Search transactions") },
+                                modifier = Modifier.fillMaxWidth(), shape = controlShape,
+                                colors = inputPalette(),
+                                leadingIcon = { Symbol(R.drawable.ic_search, 19.dp) },
+                                trailingIcon = if (filters.text.isEmpty()) null else {
+                                    { IconButton(onClick = { onFilters(filters.copy(text = "")) }) {
+                                        Symbol(R.drawable.ic_x, 18.dp, description = "Clear search")
+                                    } }
+                                })
+                            if (large && !review) {
+                                Spacer(Modifier.height(12.dp))
+                                AddButton(add)
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { filtering = true }, contentPadding = PaddingValues(4.dp)) {
+                                    if (!compact || review) {
+                                        Symbol(R.drawable.ic_sliders_horizontal, 16.dp)
+                                        Spacer(Modifier.width(6.dp))
+                                    }
+                                    Text(if (active) "Filtered" else "Filters")
+                                }
+                                if (compact && !large && !review) Link("Add entry", add)
+                                if (!groups.isNullOrEmpty()) TextButton(onClick = { selecting = true },
+                                    contentPadding = PaddingValues(4.dp)) {
+                                    if (!compact || review) {
+                                        Symbol(R.drawable.ic_list_checks, 18.dp)
+                                        Spacer(Modifier.width(6.dp))
+                                    }
+                                    Text("Select")
+                                }
+                            }
+                            HorizontalDivider()
+                        }
+                    }
                 }
-                OutlinedTextField(filters.text, { onFilters(filters.copy(text = it.take(100))) }, singleLine = true,
-                    label = { Text("Search transactions") }, modifier = Modifier.fillMaxWidth(), shape = controlShape)
             }
             if (groups == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (groups?.isEmpty() == true) item {
@@ -130,7 +189,10 @@ fun History(
                 }
             }
             groups.orEmpty().forEach { (day, entries) ->
-                item(key = day.toString()) { Section(day.shortDate()) }
+                item(key = day.toString()) {
+                    Text(day.shortDate(), Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 items(entries, key = { it.id }) { row ->
                     EntryLine(row, if (selecting) row.id in selection else null, { toggle(row) }) {
                         if (selecting) toggle(row) else open(row)
@@ -144,21 +206,29 @@ fun History(
 @Composable
 fun Details(entry: Entry, actions: LedgerActions, edit: () -> Unit, close: () -> Unit) {
     Page {
-        Title(entry.merchant.ifBlank { entry.kind.label })
-        Caption(recordedTime(entry.time) + " · Nepal time")
-        Spacer(Modifier.height(16.dp))
-        Amount(entry.value)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Emblem(entry.mark(), 60.dp)
+            Title(entry.merchant.ifBlank { entry.kind.label })
+            Caption(recordedTime(entry.time) + " · Nepal time")
+            Amount(entry.value)
+        }
         Section("Record")
-        Fact("Source", entry.source.label)
-        Fact("Type", entry.kind.label)
-        Fact("Category", entry.category.label)
-        Fact("Status", entry.state.name.lowercase().replaceFirstChar { it.uppercase() })
-        Fact("Origin", when {
-            entry.manual -> "Manual"
-            entry.batchId != null -> "Statement"
-            else -> "Notification"
-        })
-        if (entry.reference.isNotBlank()) Fact("Reference", entry.reference)
+        SurfaceGroup {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                Fact("Source", entry.source.label)
+                Fact("Type", entry.kind.label)
+                Fact("Category", entry.category.label)
+                HorizontalDivider()
+                Fact("Status", entry.state.label())
+                Fact("Origin", when {
+                    entry.manual -> "Manual"
+                    entry.batchId != null -> "Statement"
+                    else -> "Notification"
+                })
+                if (entry.reference.isNotBlank()) Fact("Reference", entry.reference)
+            }
+        }
         entry.balance?.let {
             Section("Reported balance")
             Caption(recordedTime(entry.balanceTime ?: entry.time))
