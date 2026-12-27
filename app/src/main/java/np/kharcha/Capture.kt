@@ -37,7 +37,7 @@ data class Access(val granted: Boolean, val available: Set<Source>, val restrict
 fun Context.inspectAccess(): Access {
     val manager = getSystemService(NotificationManager::class.java)
     val name = ComponentName(this, CaptureService::class.java)
-    val installed = Source.entries.filter {
+    val installed = Source.providers.filter {
         try {
             @Suppress("DEPRECATION")
             packageManager.getApplicationInfo(it.app, 0).enabled

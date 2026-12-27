@@ -19,10 +19,12 @@ fun paisa(number: String): Long? {
 
 enum class Source(val label: String, val app: String) {
     WALLET("eSewa", "com.f1soft.esewa"),
-    BANK("NIC ASIA", "com.f1soft.nicasiamobilebanking");
+    BANK("NIC ASIA", "com.f1soft.nicasiamobilebanking"),
+    CASH("Cash", "");
 
     companion object {
-        fun approved(packageName: String) = entries.find { it.app == packageName }
+        val providers = listOf(WALLET, BANK)
+        fun approved(packageName: String) = providers.find { it.app == packageName }
     }
 }
 

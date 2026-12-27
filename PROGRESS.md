@@ -25,3 +25,9 @@ Local reporting uses schema v3 for monthly limits. All 23 JVM tests passed. Repo
 ## Dashboard and navigation
 
 The four tabs, setup, searchable timeline, details, tracking and current-month report compile. The local debug APK, instrumentation compilation, lint, 23 JVM tests, signature and manifest checks passed. A screen-only synthetic host supplies fixture screenshots. First launch and restart use the actual activity on a disposable emulator. CI results and follow-up visual review are pending.
+
+## Manual and selected transactions
+
+PRs #5, #6 and #7 passed both checks, including 9, 11 and 15 Android tests respectively. The migration test now uses serialization core 1.8.1. Reviewed first launch, dashboard, history, details, analytics, tracking, dark mode and enlarged-text screenshots.
+
+Local debug build, lint, APK signature and permission audit, 27 JVM tests and Android test compilation passed for manual input, filters, correction and single or batch selection. Added Android coverage for the v4 migration, deliberate duplicate amounts, stale selections, linked transfers and Compose-to-Room edits and deletions. Emulator validation is pending.

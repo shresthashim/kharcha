@@ -43,4 +43,24 @@ class MigrationTest {
             close()
         }
     }
+
+    @Test fun existingRecordsKeepOriginAndObservedBalanceTime() {
+        val name = "manual-upgrade"
+        helper.createDatabase(name, 3).apply {
+            execSQL("""
+                INSERT INTO entries VALUES
+                (1, 'BANK', 100, 8000, 'PAYMENT', 'CONFIRMED', 'Example', '', 500, 'UNKNOWN', '', NULL, 0, 0)
+            """)
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 4, true, manualMigration).apply {
+            query("SELECT manual, balanceTime, value FROM entries").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(0, it.getInt(0))
+                assertEquals(100L, it.getLong(1))
+                assertEquals(8000L, it.getLong(2))
+            }
+            close()
+        }
+    }
 }

@@ -60,7 +60,7 @@ fun Tracking(access: Access, connection: Connection) {
     Fact("Background use", if (access.restricted) "Restricted" else "Unrestricted")
     if (connection.recoveryFailed) Text("Could not check active notifications", color = MaterialTheme.colorScheme.error)
     if (connection.captureFailed) Text("A notification could not be processed", color = MaterialTheme.colorScheme.error)
-    for (source in Source.entries) {
+    for (source in Source.providers) {
         HorizontalDivider(Modifier.padding(top = 8.dp))
         Section(source.label)
         Fact("App status", if (source in access.available) "Installed" else "Unavailable")

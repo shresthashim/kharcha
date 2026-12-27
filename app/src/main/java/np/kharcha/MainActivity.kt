@@ -60,7 +60,7 @@ private fun LedgerContent(model: KharchaModel, options: Options) {
     when {
         view == null -> Loading()
         view.data.failed -> Failure("Encrypted ledger unavailable", model::retry)
-        else -> LedgerApp(view, rememberAccess(), status.copy(lastSeen = view.data.lastSeen), options, model::theme)
+        else -> LedgerApp(view, rememberAccess(), status.copy(lastSeen = view.data.lastSeen), options, model.actions, model::theme)
     }
 }
 

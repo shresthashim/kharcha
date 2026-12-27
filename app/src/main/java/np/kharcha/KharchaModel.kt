@@ -22,6 +22,7 @@ class KharchaModel @Inject constructor(
     private val visible = SharingStarted.WhileSubscribed(5_000)
     val options = preferences.options.stateIn(viewModelScope, visible, null)
     val connection = capture.connection
+    val actions = LedgerActions.from(ledger)
     private val refresh = MutableStateFlow(0)
     private val warning = MutableStateFlow<String?>(null)
     val message = warning.asStateFlow()
