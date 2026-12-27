@@ -42,6 +42,15 @@ class LedgerTest {
         val payment = synthetic(Source.WALLET.app, "Paid Rs. 30 to Test Tea. Ref: DEMO-A", 1000)
         capture.receive(synthetic("test.foreign", "Paid Rs 50", 500))
         capture.receive(synthetic(Source.BANK.app, "OTP. Paid NPR 200", 700))
+        val unsafePreview = synthetic(Source.BANK.app, "O T P", 710)
+        unsafePreview.notification.extras.putCharSequence(Notification.EXTRA_BIG_TEXT, "Paid NPR 99")
+        capture.receive(unsafePreview)
+        val unsafeTitle = synthetic(Source.WALLET.app, "Paid NPR 100", 720)
+        unsafeTitle.notification.extras.putCharSequence(Notification.EXTRA_TITLE, "M-PIN")
+        capture.receive(unsafeTitle)
+        val summary = synthetic(Source.WALLET.app, "Paid NPR 110", 730)
+        summary.notification.flags = summary.notification.flags or Notification.FLAG_GROUP_SUMMARY
+        capture.receive(summary)
         capture.receive(payment)
         withTimeout(10_000) { capture.connection.first { Source.WALLET in it.lastSeen } }
         capture.connected(false)
@@ -160,5 +169,50 @@ class LedgerTest {
         assertNotNull(db.dao().link(linked.first().id))
         ledger.deleteMany(linked)
         assertTrue(ledger.observe().first().rows.isEmpty())
+    }
+
+    @Test fun changedAmountAndItsChargeAreReviewedOnceWithoutOverwritingThePayment() = runBlocking {
+        assertEquals(1, ledger.record(row, "first", 1000))
+        val changed = row.copy(value = 4000, fee = 75)
+        assertEquals(2, ledger.record(changed, "alternate", 1100))
+        assertEquals(0, ledger.record(changed, "redelivery", 1200))
+        assertEquals(0, ledger.record(changed, "first", 1000))
+        val saved = ledger.observe().first().rows
+        assertEquals(3, saved.size)
+        assertEquals(row.value, saved.totals().spent)
+        assertEquals(row.reference, saved.single { it.state == State.CONFIRMED }.reference)
+        val disputed = saved.single { it.value == changed.value }
+        assertTrue(disputed.possibleDuplicate)
+        assertTrue(disputed.reference.isEmpty())
+        assertEquals(2, saved.count { it.state == State.REVIEW })
+        ledger.delete(disputed)
+        assertEquals(0, ledger.record(changed, "another", 1300))
+        assertEquals(2, ledger.observe().first().rows.size)
+    }
+
+    @Test fun sameEventWithDifferentReferencesNeverAbsorbsTheNewReference() = runBlocking {
+        ledger.record(row, "first", 1000)
+        val other = row.copy(reference = "DEMO-B")
+        assertEquals(1, ledger.record(other, "first", 1000))
+        assertEquals(0, ledger.record(other, "second", 1200))
+        val rows = ledger.observe().first().rows
+        assertEquals(row.reference, rows.single { it.state == State.CONFIRMED }.reference)
+        assertEquals(other.reference, rows.single { it.state == State.REVIEW }.reference)
+        assertEquals(row.value, rows.totals().spent)
+    }
+
+    @Test fun expandedInformationCanCategorizeButCannotReplaceAnEdit() = runBlocking {
+        ledger.record(row.copy(merchant = "", reference = ""), "first", 1000)
+        val expanded = row.copy(merchant = "Juniper Cafe", balance = 234500)
+        assertEquals(0, ledger.record(expanded, "first", 1000))
+        val entry = ledger.observe().first().rows.single()
+        assertEquals(Category.FOOD, entry.category)
+        assertEquals(expanded.balance, entry.balance)
+        assertEquals(expanded.reference, entry.reference)
+        ledger.edit(entry, entry.copy(merchant = "", category = Category.FAMILY))
+        assertEquals(0, ledger.record(expanded, "second", 1200))
+        val corrected = ledger.observe().first().rows.single()
+        assertEquals("", corrected.merchant)
+        assertEquals(Category.FAMILY, corrected.category)
     }
 }

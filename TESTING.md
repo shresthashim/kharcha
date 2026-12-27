@@ -21,3 +21,7 @@ The Android 9 test host writes opted-in fixture images only to private files. Co
 ## Documents
 
 Run DocumentTest and StatementDbTest for the Android intent contract, URI filtering, cancellation, synthetic lock transition, no-write preview, duplicate checks, portable identity, edit and deletion replay, invalid files, report dates and PDF rendering. Most tests use controlled streams. On a test device, repeat with Android Files and a private folder using the synthetic CSV in STATEMENTS.md. Verify cancel, review, repeated import, loss of access, lock during selection and an interrupted save. Remove exported test files afterward.
+
+## Notification service lifecycle
+
+On a disposable, empty test emulator, verify that access starts off. Enable access for Kharcha, confirm that Android binds CaptureService, reboot, unlock the emulator and verify a fresh binding. Revoke notification access and confirm that Android removes the service. Inspect only the Kharcha service state. Never dump active notification payloads or copy notification histories into test output. A binding says nothing about whether a provider posts a usable notification.

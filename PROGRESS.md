@@ -65,3 +65,9 @@ CI passed the PR #11 design checks on Android 15 with 30 tests and PR #12 statem
 Added Import and export under Settings. The local picker defers work until the authenticated ledger is visible. Reviewed the synthetic statement preview and dark export page at 320 and 412 dp. Rendered and extracted a sample A4 report with all 13 categories. The first version of the bundled variable type was too light in Android 9 PDF output. Kept the app and source marks with a platform print face.
 
 The document branch passed 36 JVM tests, 39 Android 9 tests and 15 repeated Android checks at 320 dp. The signed debug build, manifest audit and lint passed with 17 version warnings. Tests simulate a picker result, controlled file streams and lock transition. Real manufacturer file pickers remain unverified.
+
+## Notification confidence and replay
+
+Tightened screening for mixed currencies, incomplete prices, verification labels, promotions, future transactions and balance-only content. Verified a merchant ending in Coffee does not trigger a fee. Added a single review candidate for a disputed amount and held its associated fee for review. Missing structured fields can be filled on expanded notifications without overriding a correction.
+
+Using a dedicated Android 9 emulator with no payment apps, observed the service bind after access was granted, rebind on reboot and stop after revocation. This validates Android service state on that emulator only. No provider messages were used. All 38 JVM tests and 42 Android 9 tests passed, including the conflict and deletion replay cases. The build, lint, signature and packaged manifest checks passed. Physical delivery and wording remain open in issue #1.
