@@ -47,7 +47,7 @@ data class Entry(
     init {
         require(value in 1L..9_999_999_999_999L && time > 0)
         require(balance == null || balance >= 0)
-        require(source != Source.CASH || manual)
+        require(source != Source.CASH || manual || batchId != null)
         require(!manual || (batchId == null && reference.isEmpty() && balance == null && balanceTime == null))
         require(merchant.length <= 100 && reference.length <= 64 && note.length <= 500)
     }

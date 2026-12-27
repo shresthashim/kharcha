@@ -51,3 +51,9 @@ The revised flow passed all 27 Android 9 tests before branding and all eight cor
 After grouping the reports and monthly limits, all 30 Android 9 tests and 31 unit tests passed. Checked the launcher through Android's package manager, verified small-text contrast for the specified color pairs in both themes and reviewed the visual fixtures. Android lint had 0 errors with 17 version notices. Signature and packaged permission checks passed.
 
 Repeated 11 navigation, editing and visual checks at 320 dp with the final artwork. All passed.
+
+## Local statement reconciliation
+
+Added the neutral CSV format in STATEMENTS.md. Previews compare current records and earlier rows in the file. The transaction rechecks the full preview on confirmation and rejects conflicting reference and record IDs. Export markers prevent undoing edits or deletions when a CSV is reimported. Cash imports stay outside provider detection health and transfer pairing.
+
+All 36 JVM tests and 35 Android 9 tests passed with synthetic records. Built both debug APKs, passed lint, verified the signature and checked the packaged manifest. The picker and reporting interface follow in a separate branch. Excel and provider-specific statement layouts remain unverified.
