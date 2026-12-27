@@ -65,7 +65,10 @@ class EntryFlowTest {
         ui.onNodeWithText("Manual").assertExists()
         ui.onNodeWithText("Edit entry").performScrollTo().performClick()
         ui.onNodeWithText("Amount in NPR").performTextReplacement("75.50")
-        ui.onNodeWithText("Save changes").performScrollTo().assertIsEnabled().performClick()
+        ui.onNodeWithText("Amount in NPR").performImeAction()
+        ui.onNodeWithText("Amount in NPR").assertTextContains("75.50")
+        ui.onNodeWithText("Save changes").performScrollTo().assertIsEnabled().assertIsDisplayed().performClick()
+        ui.waitUntil(10_000) { rows().single().value == 7550L }
         waitFor("NPR 75.50")
         assertEquals(7550L, rows().single().value)
         ui.onNodeWithText("Delete entry").performScrollTo().performClick()
@@ -75,6 +78,39 @@ class EntryFlowTest {
         ui.onNodeWithText("Delete").performClick()
         waitFor("No transactions yet")
         assertTrue(rows().isEmpty())
+    }
+
+    @Test fun selectingOneRowUsesTheFullEditorAndLeavesItsNeighbourAlone() {
+        runBlocking {
+            for (name in listOf("First place", "Second place")) {
+                ledger.addManual(Entry(
+                    source = Source.CASH, time = 1_700_000_000_000, value = 2500L,
+                    kind = Kind.PAYMENT, state = State.CONFIRMED, merchant = name, manual = true
+                ))
+            }
+        }
+        val untouched = rows().first()
+        launch()
+        ui.onNodeWithText("Transactions").performClick()
+        waitFor("First place")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("First place").performClick()
+        ui.onNodeWithText("1 selected").assertIsDisplayed()
+        ui.onNodeWithText("Edit").performClick()
+        ui.onNodeWithText("Note").performScrollTo().performTextInput("Lunch")
+        ui.onNodeWithText("Note").performImeAction()
+        ui.onNodeWithText("Save changes").performScrollTo().assertIsEnabled().performClick()
+        waitFor("Search transactions")
+        waitFor("First place")
+        assertEquals("Lunch", rows().last().note)
+        assertEquals(untouched, rows().first())
+        ui.onNodeWithText("First place").performTouchInput { longClick() }
+        ui.onNodeWithText("Delete").performClick()
+        ui.onNodeWithText("Delete this entry?").assertExists()
+        ui.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
+        ui.waitUntil(5000) { rows().size == 1 }
+        waitFor("Search transactions")
+        assertEquals(untouched, rows().single())
     }
 
     @Test fun selectAllEditsAndDeletesOnlyFilteredRows() {

@@ -125,11 +125,13 @@ fun LedgerApp(
                     Fact("Awaiting review", view.summary.pending.toString())
                 }
             }
-            composable("add") { EditEntry(null, actions) { controller.popBackStack() } }
+            composable("add") { state ->
+                EditEntry(null, actions) { if (controller.currentBackStackEntry == state) controller.popBackStack() }
+            }
             composable("edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { state ->
                 val row = view.data.rows.find { it.id == state.arguments?.getLong("id") }
                 if (row == null) Page { Empty("Entry unavailable", "This record is no longer in the ledger.") }
-                else EditEntry(row, actions) { controller.popBackStack() }
+                else EditEntry(row, actions) { if (controller.currentBackStackEntry == state) controller.popBackStack() }
             }
             composable("entry/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { state ->
                 val row = view.data.rows.find { it.id == state.arguments?.getLong("id") }

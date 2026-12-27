@@ -11,3 +11,9 @@ Run instrumentation only on a dedicated test device. Check for an empty first la
 See PROGRESS.md for results and issue #1 for hardware validation.
 
 Run `python3 scripts/audit_manifest.py` after packaging. This checks the APK permission set, package visibility, backup flag, cleartext policy and listener binding. CI uploads screenshots rendered in an isolated synthetic Compose host. The real activity uses FLAG_SECURE. Instrumentation is restricted to a disposable device.
+
+## Manual entry regression checks
+
+Use an empty disposable emulator with notification access off. Add synthetic income of NPR 120.25 from Home. Verify both the database insert and the return to Home. Edit it to NPR 75.50, cancel a delete and then confirm deletion. Repeat from Transactions with Select or long press. Select a single payment among equal amounts and confirm that the adjacent entry is unchanged. Filter to two of three entries before Select all, edit the matching pair, then delete the pair. The hidden row must survive.
+
+The Android 9 test host writes opted-in fixture images only to private files. Copy them with adb run-as on the disposable debug emulator before uninstalling. Newer CI emulators publish the synthetic fixture directory in their test reports. Real user activity remains protected.

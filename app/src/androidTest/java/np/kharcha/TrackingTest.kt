@@ -26,11 +26,17 @@ import org.junit.Test
 
 // Only call inside the isolated synthetic host. Never capture the ledger activity.
 fun ComposeContentTestRule.captureFixture(name: String) {
-    if (Build.VERSION.SDK_INT < 29 ||
-        InstrumentationRegistry.getArguments().getString("captureFixtures") != "true"
-    ) return
+    if (InstrumentationRegistry.getArguments().getString("captureFixtures") != "true") return
     waitForIdle()
     val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val image = onRoot().captureToImage().asAndroidBitmap()
+    if (Build.VERSION.SDK_INT < 29) {
+        // A disposable API 28 emulator can copy private files using adb run-as.
+        context.openFileOutput("fixture-$name.png", android.content.Context.MODE_PRIVATE).use {
+            check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+        }
+        return
+    }
     // Gradle uninstalls the test package before returning control to the host.
     val resolver = context.contentResolver
     val attributes = ContentValues().apply {
@@ -39,7 +45,6 @@ fun ComposeContentTestRule.captureFixture(name: String) {
         put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/KharchaFixtures")
     }
     val target = checkNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, attributes))
-    val image = onRoot().captureToImage().asAndroidBitmap()
     checkNotNull(resolver.openOutputStream(target)).use {
         check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
     }
