@@ -11,7 +11,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
-enum class ThemeChoice(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
+enum class ThemeChoice { SYSTEM, LIGHT, DARK }
 
 data class Options(
     val onboarded: Boolean = false,

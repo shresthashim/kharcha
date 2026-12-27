@@ -16,6 +16,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalTime
@@ -58,16 +59,40 @@ fun EditEntry(entry: Entry?, actions: LedgerActions, finish: () -> Unit) {
     val valid = value != null && at != null && at in 1..System.currentTimeMillis()
     val save = rememberSaveState()
     BackHandler { if (!save.busy) finish() }
-    Page {
-        Title(when {
-            creating -> "Add entry"
-            original.state == State.REVIEW -> "Check entry"
-            else -> "Edit entry"
-        })
-        Spacer(Modifier.height(4.dp))
-        Caption((if (original.manual) "Manual entry" else original.source.label) + " · Nepal time")
+    val label = when {
+        creating -> stringResource(R.string.save_entry)
+        original.state == State.CONFIRMED -> stringResource(R.string.save_changes)
+        else -> stringResource(R.string.save_confirm)
+    }
+    Editor(save, label, valid, submit = {
+        if (value != null && at != null) save.run(finish, closeOnSuccess = true) {
+            val updated = original.copy(source = source, value = value, time = at, kind = kind, state = State.CONFIRMED,
+                merchant = merchant.trim(), category = category, note = note.trim())
+            if (creating) actions.add(updated) else actions.edit(original, updated, learn)
+        }
+    }, cancel = finish) {
+        val title = when {
+            creating -> R.string.add_entry
+            original.state == State.REVIEW -> R.string.check_entry
+            else -> R.string.edit_entry
+        }
+        if (original.manual && LocalDensity.current.fontScale <= 1.15f) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Title(stringResource(title))
+                Caption(stringResource(R.string.nepal_time))
+            }
+        } else {
+            Title(stringResource(title))
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (!original.manual) SourceMark(original.source, 22.dp)
+                Caption(if (original.manual) stringResource(R.string.nepal_time)
+                    else original.source.label + " · " + stringResource(R.string.nepal_time))
+            }
+        }
         if (original.manual) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
             Direction(kind) { kind = it }
         }
         Spacer(Modifier.height(14.dp))
@@ -75,40 +100,39 @@ fun EditEntry(entry: Entry?, actions: LedgerActions, finish: () -> Unit) {
             OutlinedTextField(amount, { if (it.length <= 20) amount = it }, Modifier.fillMaxWidth(),
                 singleLine = true, shape = controlShape, colors = inputPalette(),
                 textStyle = MaterialTheme.typography.headlineMedium,
-                label = { Text("Amount in NPR") }, prefix = {
+                label = { Text(stringResource(R.string.entry_amount)) }, prefix = {
                     Text("NPR  ", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done))
-            Field("Merchant or recipient", merchant) { merchant = it }
+            if (original.manual) {
+                IconChoices(listOf(Source.CASH, Source.WALLET, Source.BANK), source, { source = it }, label = { it.label }) { option, _ ->
+                    SourceMark(option, 24.dp)
+                }
+            }
+            Field(stringResource(R.string.entry_merchant), merchant) { merchant = it }
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 if (maxWidth >= 340.dp && LocalDensity.current.fontScale <= 1.10f) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.weight(1.45f)) { DayField("Date", day) { day = it } }
-                        Box(Modifier.weight(1f)) { Field("Time (HH:mm)", clock, 5) { clock = it } }
+                        Box(Modifier.weight(1.45f)) { DayField(stringResource(R.string.entry_day), day) { day = it } }
+                        Box(Modifier.weight(1f)) { Field(stringResource(R.string.entry_time), clock, 5) { clock = it } }
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DayField("Date", day) { day = it }
-                        Field("Time (HH:mm)", clock, 5) { clock = it }
+                        DayField(stringResource(R.string.entry_day), day) { day = it }
+                        Field(stringResource(R.string.entry_time), clock, 5) { clock = it }
                     }
                 }
             }
             SurfaceGroup {
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    if (original.manual) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            SourceMark(source, 24.dp)
-                            Choice("Source", source, Source.entries, { it.label }) { source = it }
-                        }
-                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Symbol(R.drawable.ic_arrow_left_right, color = MaterialTheme.colorScheme.primary)
-                        Choice("Transaction type", kind, Kind.entries, { it.label }) { kind = it }
+                        Choice(stringResource(R.string.entry_kind), kind, Kind.entries, { it.label }) { kind = it }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         val mark = category.mark()
                         Symbol(mark.first, color = mark.second.ink())
-                        Choice("Category", category, Category.entries, { it.label }) { category = it }
+                        Choice(stringResource(R.string.category), category, Category.entries, { it.label }) { category = it }
                     }
                 }
             }
@@ -117,28 +141,13 @@ fun EditEntry(entry: Entry?, actions: LedgerActions, finish: () -> Unit) {
             CheckLine("Remember this merchant category", learn) { learn = it }
         }
         Spacer(Modifier.height(12.dp))
-        Field("Note", note, 500) { note = it }
+        Field(stringResource(R.string.note), note, 500) { note = it }
         if (kind.transfer) Caption("Internal transfers do not count as spending or income.")
         if (original.kind == Kind.MOVE_IN || original.kind == Kind.MOVE_OUT) {
             Caption("Changing the date, time, amount or type unlinks this transfer. The other entry returns to review.")
         }
         if (!valid && amount.isNotEmpty()) Text("Enter a positive NPR amount and a valid date and time in the past.",
             color = MaterialTheme.colorScheme.error)
-        Spacer(Modifier.height(16.dp))
-        save.Feedback()
-        val label = when {
-            creating -> "Save entry"
-            original.state == State.CONFIRMED -> "Save changes"
-            else -> "Save and confirm"
-        }
-        Primary(label, valid && !save.busy) {
-            if (value != null && at != null) save.run(finish) {
-                val updated = original.copy(source = source, value = value, time = at, kind = kind, state = State.CONFIRMED,
-                    merchant = merchant.trim(), category = category, note = note.trim())
-                if (creating) actions.add(updated) else actions.edit(original, updated, learn)
-            }
-        }
-        Link("Cancel", finish)
     }
 }
 
@@ -151,14 +160,14 @@ fun EntryActions(entry: Entry, actions: LedgerActions, edit: () -> Unit, close: 
         "Delete", { delete = false }
     ) {
         delete = false
-        save.run(close) { actions.delete(entry) }
+        save.run(close, closeOnSuccess = true) { actions.delete(entry) }
     }
     if (entry.possibleDuplicate) Caption("This looks similar to another payment. Check both before confirming.")
     if (entry.state == State.REVIEW) Caption("This entry is awaiting confirmation and does not affect totals.")
     if (entry.state == State.EXCLUDED) Caption("Excluded from spending and income.")
     Spacer(Modifier.height(16.dp))
     save.Feedback()
-    Primary(if (entry.state == State.REVIEW) "Review and confirm" else "Edit entry", !save.busy, edit)
+    Primary(if (entry.state == State.REVIEW) "Review and confirm" else stringResource(R.string.edit_entry), !save.busy, edit)
     if (entry.state != State.EXCLUDED) {
         Link("Exclude from totals") {
             save.run { actions.edit(entry, entry.copy(state = State.EXCLUDED), false) }
@@ -193,7 +202,7 @@ private fun Direction(kind: Kind, choose: (Kind) -> Unit) {
                 if (LocalDensity.current.fontScale < 1.2f) {
                     Symbol(if (income) R.drawable.ic_arrow_down_left else R.drawable.ic_arrow_up_right, 18.dp, color)
                 }
-                Text(if (income) "Income" else "Expense", style = MaterialTheme.typography.labelLarge, color = color)
+                Text(if (income) stringResource(R.string.income) else stringResource(R.string.expense), style = MaterialTheme.typography.labelLarge, color = color)
             }
         }
     }

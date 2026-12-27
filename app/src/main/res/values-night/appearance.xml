@@ -1,0 +1,4 @@
+<resources>
+    <color name="launch_background">#101613</color>
+    <bool name="light_window">false</bool>
+</resources>

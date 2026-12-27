@@ -1,8 +1,8 @@
 # Ledger design
 
-Kharcha helps people in Nepal understand spending across a bank and a wallet. The character is calm and precise. Use warm ledger paper by day, charcoal by night, and emerald ink for the key amount and measured spending. One daily chart leads, with a ranked list for detail. Pair provider labels on either side of a transfer using a single directional line.
+Kharcha helps people in Nepal understand their spending across cash, eSewa and NIC ASIA MoBank. The first screen makes the current period, net spending and tracking status visible together. A single tap opens manual entry or the spending report.
 
-Use a 4 dp grid, 24 dp page margins, 48 dp minimum touch targets, simple dividers and flat sections. Prefer system sans with tabular figures and two weights. Align values to the end, label the period and currency explicitly, and pair chart geometry with spoken values. Avoid ornamental cards. Check narrow screens and enlarged text in both themes.
+Use a 4 dp grid, 20 dp page margins, 48 dp minimum touch targets, subtle dividers and grouped rows. Align values at the end of each row. Every chart has a period, an NPR amount and a text alternative. Check narrow screens and enlarged text in both themes.
 
 Design review informed by [unslop by Damir Sokolovsky](https://heydamir.design/unslop), CC BY 4.0.
 
@@ -19,3 +19,11 @@ An emerald panel groups monthly spending, cumulative change, income and net cash
 Light mode uses a warm, pale surface, white groups and pine green actions. Dark mode uses three charcoal tones for the background, rows and controls, with mint actions. Manrope uses tabular figures and distinct weights for headings, amounts, controls and secondary details. Both the typeface and Lucide outline icons are packaged locally with licenses in app/src/main/assets/licenses. The layout uses 20 dp page margins and 48 dp minimum touch targets. Larger text stacks values and selectively hides inactive navigation labels while preserving their spoken names.
 
 Design research included [Monzo Trends](https://monzo.com/blog/trends), [Copilot's dashboard](https://help.copilot.money/en/articles/6045480-dashboard-tab-overview), [Android accessibility](https://developer.android.com/guide/topics/ui/accessibility/apps) and [Material 3 for Compose](https://developer.android.com/develop/ui/compose/designsystems/material3). The design keeps tracking and recent records close to the chart and makes manual entry available with one tap. Assets come from [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope) and [Lucide](https://lucide.dev/license) 0.548.0.
+
+## Entry, theme and calendar controls
+
+Use a three-choice radio group when all options fit. Manual entries show Cash, eSewa and NIC ASIA with their marks. Settings offers System, Light and Dark in one row. Use a soft green selection fill and a visible check in the stacked large-type layout. A detected or imported entry keeps its source. See the [original artwork and source credits](docs/brand/README.md).
+
+The single and bulk editors keep Save above the keyboard. In short windows under 224 dp the actions scroll with the form. Busy buttons reject taps and a successful closing save stays disabled for the remaining transition. Dialogs inherit the Material palette. A [Material date picker](https://developer.android.com/reference/kotlin/androidx/compose/material3/DatePickerState) represents a calendar day in UTC. Convert that day to the same Gregorian date in Nepal before composing the entry time.
+
+The [Android launch screen](https://developer.android.com/develop/ui/views/launch/splash-screen) uses the launcher artwork on Android 12 and later. Initial window colors follow the system. [System bars](https://developer.android.com/reference/kotlin/androidx/activity/SystemBarStyle) follow the saved choice after settings load. The bottom tab indication transitions in 170 ms. Screens fade in over 180 ms and out over 120 ms.
