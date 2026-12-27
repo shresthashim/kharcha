@@ -1,8 +1,15 @@
 # Architecture
 
-One Android module keeps the listener and UI in the same process. Kotlin domain functions own financial decisions. The target flow is an exact package check, bounded provider parser, serialized write to encrypted Room and lifecycle-aware Compose views of the ledger. Store integer paisa and epoch milliseconds. Derive calendar boundaries in Asia/Kathmandu.
+One Android module keeps the listener and UI in the same process. Kotlin domain functions own financial decisions. The listener checks the exact package name before a bounded parser extracts fields. Room serializes writes and exposes changes to lifecycle-aware Compose views. Store integer paisa and epoch milliseconds. Derive calendar boundaries in Asia/Kathmandu.
 
 Android owns listener binding. Recovery can only inspect still-active notifications. Permission, connection and a successful parse are separate facts. Confirmed entries alone contribute to totals. Keep fees separate from principal and never infer ownership from equal amounts.
+
+## Application boundaries
+
+- MainActivity sets the secure window flag and routes the picker result. KharchaModel owns the screen session, preferences, permission-independent capture state and ledger snapshot. No transaction object is placed in a navigation route.
+- Hilt provides one Ledger and a lazily opened SQLCipher Room database. The activity and service share the same process. Each write validates invariants in a Room transaction. Versioned schemas and migrations live in app/schemas and Database.kt.
+- The UI collects flows only while visible. Ledger snapshots include entries, detection timestamps and budgets. Calendar and group calculations run outside the main thread where possible. Grouped history uses lazy rows. The current implementation retains the full transaction list in memory.
+- DataStore holds setup completion, theme and lock delay. A verified session lives in memory. The application never serializes unlocked state. See [SECURITY.md](SECURITY.md) for the database secret and the boundary between screen locking and capture.
 
 ## Notification lifecycle
 

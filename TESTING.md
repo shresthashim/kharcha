@@ -29,3 +29,19 @@ On a disposable, empty test emulator, verify that access starts off. Enable acce
 ## Entry and appearance controls
 
 Open Settings and select Light, Dark and System. Check the selected radio option, calendar contrast and readable status bar. Repeat with text at 160% and a portrait width of 320 dp. Open Add entry and verify that the two real provider marks are untinted in both themes. Select a bank, save a synthetic payment and change it to cash. In a pair of equal amounts, make sure only the selected source changes. Test editing with the keyboard visible, a failed save followed by retry, repeated taps during a delayed write and after success, and a 198 dp high editing area. A leap day selected in the calendar should survive confirmation unchanged.
+
+## Packaging and review
+
+From the repository root, run the following after configuring JDK 21 and Android SDK 36. Put the SDK's build-tools/36.0.0 directory on PATH for apksigner and zipalign. The unsigned variant is for inspection only.
+
+    ./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug assembleRelease lintRelease
+    python3 scripts/audit_manifest.py
+    python3 scripts/audit_manifest.py app/build/outputs/apk/release/app-release-unsigned.apk
+    apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk
+    zipalign -c -P 16 4 app/build/outputs/apk/debug/app-debug.apk
+    zipalign -c -P 16 4 app/build/outputs/apk/release/app-release-unsigned.apk
+    git diff --cached --check
+
+On a clean Android 15 emulator with no financial accounts, run `bash scripts/emulator_checks.sh` to generate the same synthetic screenshots as CI. This script expects one disposable device and uses its Pictures folder. For Android 9, run the instrumented tests directly with the captureFixtures argument and copy the app-private fixture files before uninstalling. Never collect real-device notification or transaction screenshots.
+
+Before sharing a test build, record the commit, variant, Android versions, test counts and unresolved checks. Verify that the APK contains the required source artwork, font and license assets. Launch it with no default network, restart it, and verify first-run behavior with notification access off. Test an upgrade only on a throwaway profile using matching signing keys.
