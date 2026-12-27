@@ -23,3 +23,9 @@ In the absence of a stable reference, a second same-source, same-direction, same
 Schema v2 links one outgoing and one incoming row. Match only opposite providers and directions with equal principal. Require a transfer cue and shared reference within ten minutes, or complementary cues on both legs within two minutes when references are unavailable. Reject conflicting references and require a single best partner from both perspectives. Preserve both entries for inspection. Changing the amount, date, type or status of one side, or deleting it, unlinks the pair and returns the other side to review.
 
 Spending includes confirmed payments and charges less refunds. Cash withdrawals reduce tracked cash flow separately because subsequent cash spending is unknown. Transfers contribute neither income nor expense. Net cash flow equals recorded income minus net spending and withdrawals. Negative net spending means recorded refunds exceeded purchases in the period.
+
+## Manual entries and selection
+
+Schema v4 distinguishes manual entries from imports and detections. Cash is manual only. The provider collection remains fixed to eSewa and NIC ASIA. Manual input never marks a notification as seen, never infers a transfer and has no provider identity. Equal manual payments remain independent. Balance observation time survives a corrected transaction date.
+
+Long press or use Select. The selection stores the displayed rows in process memory. Select all uses the filtered results. A batch verifies every selected row against Room inside one transaction, in chunks of at most 500 IDs. A stale row aborts the entire action. Original provider and reference metadata cannot be overwritten by editing. The optional source change is available for manual records only. Bulk replacement requires a confirmation, with untouched fields preserved. Individual and selected deletions require confirmation.

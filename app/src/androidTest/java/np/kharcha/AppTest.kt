@@ -16,8 +16,9 @@ import org.junit.Rule
 import org.junit.Test
 
 private val testDay = LocalDate.of(2026, 5, 23)
-private val access = Access(true, Source.entries.toSet(), false)
+private val access = Access(true, Source.providers.toSet(), false)
 private val connected = Connection(connected = true)
+private val testActions = LedgerActions({ 0L }, { _, _, _ -> }, { }, { }, { })
 
 internal fun demo(): Dashboard {
     val names = listOf("Juniper Cafe", "Orchard Mart", "Valley Taxi", "Cedar Books", "River Pharmacy")
@@ -46,7 +47,7 @@ class AppTest {
         val view = demo()
         ui.setContent {
             KharchaTheme(theme.value == ThemeChoice.DARK) {
-                LedgerApp(view, access, connected, Options(true, theme.value)) { theme.value = it }
+                LedgerApp(view, access, connected, Options(true, theme.value), testActions) { theme.value = it }
             }
         }
         ui.onNodeWithText("Spent this month").assertIsDisplayed()
@@ -90,7 +91,7 @@ class AppTest {
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
                 KharchaTheme(false) {
-                    LedgerApp(empty, access.copy(granted = false), Connection(), Options(true)) {}
+                    LedgerApp(empty, access.copy(granted = false), Connection(), Options(true), testActions) {}
                 }
             }
         }

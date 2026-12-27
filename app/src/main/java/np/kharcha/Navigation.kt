@@ -70,9 +70,12 @@ fun LedgerApp(
     access: Access,
     status: Connection,
     options: Options,
+    actions: LedgerActions,
     changeTheme: (ThemeChoice) -> Unit
 ) {
     val controller = rememberNavController()
+    var historyFilters by remember { mutableStateOf(Filters()) }
+    var reviewFilters by remember { mutableStateOf(Filters(state = State.REVIEW)) }
     val current by controller.currentBackStackEntryAsState()
     val screen = current?.destination?.route ?: "home"
     val navigate: (String) -> Unit = { route ->
@@ -101,8 +104,16 @@ fun LedgerApp(
             exitTransition = { fadeOut(tween(120)) }
         ) {
             composable("home") { Home(view, access, status, navigate) }
-            composable("history") { History(view.data.rows, false) { navigate("entry/" + it.id) } }
-            composable("review") { History(view.data.rows, true) { navigate("entry/" + it.id) } }
+            composable("history") {
+                History(view.data.rows, false, actions, historyFilters, { historyFilters = it }, { navigate("add") }) {
+                    navigate("entry/" + it.id)
+                }
+            }
+            composable("review") {
+                History(view.data.rows, true, actions, reviewFilters, { reviewFilters = it }, { navigate("add") }) {
+                    navigate("entry/" + it.id)
+                }
+            }
             composable("analytics") { Analytics(view) }
             composable("settings") { SettingsPage(options, changeTheme, navigate) }
             composable("tracking") {
@@ -113,10 +124,16 @@ fun LedgerApp(
                     Fact("Awaiting review", view.summary.pending.toString())
                 }
             }
+            composable("add") { EditEntry(null, actions) { controller.popBackStack() } }
+            composable("edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { state ->
+                val row = view.data.rows.find { it.id == state.arguments?.getLong("id") }
+                if (row == null) Page { Empty("Entry unavailable", "This record is no longer in the ledger.") }
+                else EditEntry(row, actions) { controller.popBackStack() }
+            }
             composable("entry/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { state ->
                 val row = view.data.rows.find { it.id == state.arguments?.getLong("id") }
                 if (row == null) Page { Empty("Entry unavailable", "This record is no longer in the ledger.") }
-                else Details(row)
+                else Details(row, actions, { navigate("edit/" + row.id) }) { controller.popBackStack() }
             }
         }
     }

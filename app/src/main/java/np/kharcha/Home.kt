@@ -23,7 +23,10 @@ fun Home(view: Dashboard, access: Access, status: Connection, navigate: (String)
         else -> "Listener connected"
     }
     Page {
-        Text(report.today.monthLabel(), style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(report.today.monthLabel(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Link("Add entry") { navigate("add") }
+        }
         Text(tracking, Modifier.fillMaxWidth().clickable { navigate("tracking") }
             .heightIn(min = 48.dp).padding(vertical = 12.dp),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
@@ -32,7 +35,7 @@ fun Home(view: Dashboard, access: Access, status: Connection, navigate: (String)
             navigate("review")
         }
         if (rows.isEmpty()) {
-            Empty("Your ledger is empty", "Supported payments will appear here after Kharcha detects them. Keep using eSewa or NIC ASIA as usual.")
+            Empty("Your ledger is empty", "Add a payment by hand or enable detection for eSewa and NIC ASIA.")
             if (!access.granted) AccessButton(false) else Link("Check tracking health") { navigate("tracking") }
             return@Page
         }

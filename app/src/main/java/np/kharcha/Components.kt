@@ -2,6 +2,8 @@ package np.kharcha
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -80,7 +82,7 @@ fun Amount(value: Long) {
 }
 
 @Composable
-fun EntryLine(row: Entry, onClick: () -> Unit) {
+fun EntryLine(row: Entry, selected: Boolean? = null, onLongPress: (() -> Unit)? = null, onClick: () -> Unit) {
     val symbol = if (row.kind.incoming) "+" else "−"
     val amount = symbol + money(row.value)
     val label = row.merchant.ifBlank { row.kind.label }
@@ -94,12 +96,17 @@ fun EntryLine(row: Entry, onClick: () -> Unit) {
     val style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.Medium)
     val color = if (row.kind.incoming && row.state == State.CONFIRMED && !row.kind.transfer)
         MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-    val stacked = LocalDensity.current.fontScale > 1.18f || amount.length > 15
+    val stacked = selected != null || LocalDensity.current.fontScale > 1.18f || amount.length > 15
     Column(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 64.dp).padding(vertical = 12.dp),
+        Modifier.fillMaxWidth().combinedClickable(
+            onClick = onClick, onLongClick = onLongPress, onLongClickLabel = if (onLongPress == null) null else "Select entry"
+        ).semantics {
+            if (selected != null) stateDescription = if (selected) "Selected" else "Not selected"
+        }.heightIn(min = 64.dp).padding(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (selected != null) Checkbox(selected, null)
             Text(label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!stacked) Text(amount, style = style, color = color)
         }
