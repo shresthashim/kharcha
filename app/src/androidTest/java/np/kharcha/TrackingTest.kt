@@ -1,6 +1,9 @@
 package np.kharcha
 
+import android.content.ContentValues
 import android.graphics.Bitmap
+import android.os.Build
+import android.provider.MediaStore
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,17 +20,26 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.File
 import org.junit.Rule
 import org.junit.Test
 
 // Only call inside the isolated synthetic host. Never capture the ledger activity.
 fun ComposeContentTestRule.captureFixture(name: String) {
+    if (Build.VERSION.SDK_INT < 29 ||
+        InstrumentationRegistry.getArguments().getString("captureFixtures") != "true"
+    ) return
     waitForIdle()
     val context = InstrumentationRegistry.getInstrumentation().targetContext
-    val folder = File(context.filesDir, "fixtures").apply { mkdirs() }
+    // Gradle uninstalls the test package before returning control to the host.
+    val resolver = context.contentResolver
+    val attributes = ContentValues().apply {
+        put(MediaStore.MediaColumns.DISPLAY_NAME, "$name.png")
+        put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
+        put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/KharchaFixtures")
+    }
+    val target = checkNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, attributes))
     val image = onRoot().captureToImage().asAndroidBitmap()
-    File(folder, "$name.png").outputStream().use {
+    checkNotNull(resolver.openOutputStream(target)).use {
         check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
     }
 }
