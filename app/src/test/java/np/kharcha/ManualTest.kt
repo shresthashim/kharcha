@@ -33,6 +33,11 @@ class ManualTest {
         assertTrue(changed.manual)
     }
 
+    @Test fun localMidnightBeforeTheEpochCanBeRejectedBeforeConstructingEntries() {
+        val midnight = original.copy(time = day.atStartOfDay(kathmandu).toInstant().toEpochMilli())
+        assertTrue(Changes(day = LocalDate.of(1970, 1, 1)).timeFor(midnight) < 1L)
+    }
+
     @Test fun amountSourceAndStatusChangeTheRightTotals() {
         val change = Changes(amount = 1234, source = Source.WALLET, state = State.EXCLUDED)
         val edited = change.applyTo(original)

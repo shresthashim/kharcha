@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import java.math.BigDecimal
@@ -53,7 +54,9 @@ fun Field(label: String, value: String, length: Int = 100, numeric: Boolean = fa
     OutlinedTextField(
         value, { if (it.length <= length) change(it) }, Modifier.fillMaxWidth(),
         singleLine = true, shape = controlShape, label = { Text(label) },
-        keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text)
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text, imeAction = ImeAction.Done
+        )
     )
 }
 

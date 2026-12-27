@@ -132,8 +132,10 @@ fun LedgerApp(
             }
             composable("entry/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { state ->
                 val row = view.data.rows.find { it.id == state.arguments?.getLong("id") }
-                if (row == null) Page { Empty("Entry unavailable", "This record is no longer in the ledger.") }
-                else Details(row, actions, { navigate("edit/" + row.id) }) { controller.popBackStack() }
+                // Room may remove the detail composable before the write coroutine resumes.
+                val close = { if (controller.currentBackStackEntry == state) controller.popBackStack() }
+                if (row == null) LaunchedEffect(state) { close() }
+                else Details(row, actions, { navigate("edit/" + row.id) }, close)
             }
         }
     }

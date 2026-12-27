@@ -42,9 +42,12 @@ fun History(
             if (selection.remove(row.id) == null) selection[row.id] = row
         }
     }
-    val groups by produceState<Map<LocalDate, List<Entry>>?>(null, rows, filters) {
-        value = withContext(Dispatchers.Default) {
-            rows.filter(filters::accepts).groupBy { dateOf(it.time) }
+    // Drop the previous result synchronously so Select all never targets the old query.
+    val groups by key(filters) {
+        produceState<Map<LocalDate, List<Entry>>?>(null, rows) {
+            value = withContext(Dispatchers.Default) {
+                rows.filter(filters::accepts).groupBy { dateOf(it.time) }
+            }
         }
     }
     LaunchedEffect(filters) { lazyState.scrollToItem(0) }

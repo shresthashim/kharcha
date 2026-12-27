@@ -60,6 +60,7 @@ class AppTest {
         ui.captureFixture("history")
         ui.onNodeWithText("Search transactions").performTextInput("FIXTURE-01")
         ui.waitUntil(5000) { ui.onAllNodesWithText("Juniper Cafe").fetchSemanticsNodes().isEmpty() }
+        ui.waitUntil(5000) { ui.onAllNodesWithText("Orchard Mart").fetchSemanticsNodes().size == 1 }
         ui.onNodeWithText("Orchard Mart").performClick()
         ui.onNodeWithText("Record").assertExists()
         ui.captureFixture("details")

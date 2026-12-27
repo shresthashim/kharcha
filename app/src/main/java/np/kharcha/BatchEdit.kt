@@ -19,15 +19,17 @@ data class Changes(
     val merchant: String? = null,
     val note: String? = null
 ) {
+    internal fun timeFor(row: Entry): Long {
+        if (day == null) return row.time
+        val time = Instant.ofEpochMilli(row.time).atZone(kathmandu).toLocalTime()
+        return day.atTime(time).atZone(kathmandu).toInstant().toEpochMilli()
+    }
+
     fun applyTo(row: Entry): Entry {
-        val at = if (day == null) row.time else {
-            val time = Instant.ofEpochMilli(row.time).atZone(kathmandu).toLocalTime()
-            day.atTime(time).atZone(kathmandu).toInstant().toEpochMilli()
-        }
         return row.copy(
             category = category ?: row.category, kind = kind ?: row.kind,
             state = state ?: row.state, source = source ?: row.source, value = amount ?: row.value,
-            time = at, merchant = merchant ?: row.merchant, note = note ?: row.note
+            time = timeFor(row), merchant = merchant ?: row.merchant, note = note ?: row.note
         )
     }
 }
@@ -45,10 +47,11 @@ fun BatchEdit(rows: List<Entry>, actions: LedgerActions, finish: () -> Unit) {
     var learn by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     val save = rememberSaveState()
-    val updated = remember(changes, rows) { rows.map(changes::applyTo) }
+    val validTimes = rows.all { changes.timeFor(it) in 1..System.currentTimeMillis() }
+    val updated = remember(changes, rows, validTimes) { if (validTimes) rows.map(changes::applyTo) else emptyList() }
     val valid = changes != Changes() && updated != rows &&
         (amount.isEmpty() || changes.amount != null) && (date.isEmpty() || changes.day != null) &&
-        updated.all { it.time in 1..System.currentTimeMillis() }
+        validTimes
     BackHandler { if (!save.busy) finish() }
     if (confirm) Confirm(
         "Apply to ${rows.size} entries?", "Only the fields you chose will change. Each selected entry will receive the same chosen values.",
@@ -105,7 +108,7 @@ fun BatchEdit(rows: List<Entry>, actions: LedgerActions, finish: () -> Unit) {
         }
         if (rows.any { it.kind.transfer }) Caption("Changing amounts, dates, types or status can unlink transfers.")
         if (amount.isNotBlank() && changes.amount == null) Caption("Enter a positive amount with up to two decimal places.")
-        if (date.isNotBlank() && (changes.day == null || updated.any { it.time > System.currentTimeMillis() })) {
+        if (date.isNotBlank() && (changes.day == null || !validTimes)) {
             Caption("Use a valid date that keeps every entry in the past.")
         }
         Spacer(Modifier.height(12.dp))
