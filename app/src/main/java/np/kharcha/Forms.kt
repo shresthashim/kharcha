@@ -4,8 +4,6 @@ import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,12 +30,20 @@ internal fun parseDay(text: String): LocalDate? = try {
 }
 
 @Composable
+internal fun inputPalette() = OutlinedTextFieldDefaults.colors(
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
+)
+
+@Composable
 fun DayField(label: String, value: String, change: (String) -> Unit) {
     val context = LocalContext.current
     val current = parseDay(value)
     OutlinedTextField(
         value, { change(it.take(10)) }, Modifier.fillMaxWidth(), singleLine = true,
-        label = { Text(label) }, placeholder = { Text("YYYY-MM-DD") }, shape = controlShape,
+        label = { Text(label) }, placeholder = { Text("YYYY-MM-DD") }, shape = controlShape, colors = inputPalette(),
         isError = value.isNotEmpty() && current == null,
         trailingIcon = {
             IconButton(onClick = {
@@ -45,7 +51,7 @@ fun DayField(label: String, value: String, change: (String) -> Unit) {
                 DatePickerDialog(context, { _, year, month, day ->
                     change(LocalDate.of(year, month + 1, day).toString())
                 }, date.year, date.monthValue - 1, date.dayOfMonth).show()
-            }) { Icon(Icons.Outlined.DateRange, "Choose $label") }
+            }) { Symbol(R.drawable.ic_calendar_days, description = "Choose $label") }
         }
     )
 }
@@ -54,7 +60,7 @@ fun DayField(label: String, value: String, change: (String) -> Unit) {
 fun Field(label: String, value: String, length: Int = 100, numeric: Boolean = false, change: (String) -> Unit) {
     OutlinedTextField(
         value, { if (it.length <= length) change(it) }, Modifier.fillMaxWidth(),
-        singleLine = true, shape = controlShape, label = { Text(label) },
+        singleLine = true, shape = controlShape, colors = inputPalette(), label = { Text(label) },
         keyboardOptions = KeyboardOptions(
             keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text, imeAction = ImeAction.Done
         )
@@ -117,7 +123,10 @@ fun Confirm(title: String, text: String, action: String, dismiss: () -> Unit, co
     AlertDialog(
         onDismissRequest = dismiss, title = { Text(title) }, text = { Text(text) },
         confirmButton = {
-            TextButton(onClick = confirm) { Text(action, color = MaterialTheme.colorScheme.error) }
+            Button(onClick = confirm, shape = controlShape,
+                colors = if (action == "Apply changes") ButtonDefaults.buttonColors()
+                else ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError)) { Text(action) }
         },
         dismissButton = { Link("Cancel", dismiss) }
     )

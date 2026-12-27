@@ -3,36 +3,54 @@ package np.kharcha
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun Welcome(access: Access, finish: () -> Unit) {
     Page {
-        Spacer(Modifier.height(28.dp))
-        Text(stringResource(R.string.app_name), color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(24.dp))
-        Title("Your money, automatically organized.")
-        Spacer(Modifier.height(12.dp))
-        Text("Track spending in NPR from completed payments on this phone.")
-        Spacer(Modifier.height(24.dp))
-        HorizontalDivider()
-        Source.providers.forEach { source ->
-            Fact(source.label, if (source in access.available) "Installed" else "Unavailable")
+        EmeraldSurface {
+            Column {
+                Column(Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp)) {
+                    Brand(inverted = true)
+                    Spacer(Modifier.height(24.dp))
+                    Text("Your money, automatically organized.", style = MaterialTheme.typography.headlineMedium,
+                        color = Color.White)
+                    Spacer(Modifier.height(10.dp))
+                    Text("Track everyday spending in NPR. Your records stay encrypted on this phone.",
+                        style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD5F0E5))
+                }
+                Peaks(Modifier.fillMaxWidth().height(124.dp))
+            }
         }
-        HorizontalDivider()
-        Section("Notification access")
+        Section("Automatic tracking")
+        SurfaceGroup {
+            Source.providers.forEachIndexed { index, source ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SourceMark(source, 36.dp)
+                    Text(if (source == Source.BANK) "NIC ASIA MoBank" else source.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    Text(if (source in access.available) "Installed" else "Unavailable",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (index == 0) HorizontalDivider(Modifier.padding(start = 60.dp), thickness = .5.dp)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
         Caption(stringResource(R.string.access_scope))
-        Spacer(Modifier.height(12.dp))
-        Caption("Records are encrypted on this phone. No account or internet access is required. You can turn access off in Android Settings.")
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(8.dp))
+        Caption("You can turn access off in Android settings or enter payments by hand.")
+        Spacer(Modifier.height(20.dp))
         if (access.granted) {
             Primary("View my ledger", action = finish)
         } else {
             AccessButton(false)
-            Link("Continue without access", finish)
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Link("Continue without access", finish)
+            }
         }
     }
 }
@@ -41,19 +59,27 @@ fun Welcome(access: Access, finish: () -> Unit) {
 fun SettingsPage(options: Options, changeTheme: (ThemeChoice) -> Unit, navigate: (String) -> Unit) {
     Page {
         Title("Settings")
-        Section("Tracking")
-        Link("Tracking health") { navigate("tracking") }
-        Caption("Check access, provider availability and the last detected payment.")
-        Section("Spending")
-        Link("Monthly limits") { navigate("budgets") }
+        Section("Your ledger")
+        SurfaceGroup {
+            Shortcut(R.drawable.ic_activity, "Tracking health", "Notification access and recent detections") { navigate("tracking") }
+            HorizontalDivider(Modifier.padding(start = 50.dp))
+            Shortcut(R.drawable.ic_target, "Monthly limits", "Overall spending and categories") { navigate("budgets") }
+            HorizontalDivider(Modifier.padding(start = 50.dp))
+            Shortcut(R.drawable.ic_shield_check, "Privacy and security", "App lock and local data") { navigate("privacy") }
+        }
         Section("Appearance")
-        Choice("Theme", options.theme, ThemeChoice.entries, { it.label }, changeTheme)
-        Section("Privacy")
-        Link("Privacy and security") { navigate("privacy") }
-        Caption("Kharcha stores records in an encrypted database on this phone. Your ledger is excluded from Android backups.")
-        Section("About")
-        Caption("Reporting uses Nepal time and Gregorian dates. Weeks start on Sunday.")
-        Spacer(Modifier.height(12.dp))
+        SurfaceGroup {
+            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Symbol(R.drawable.ic_palette, 22.dp, MaterialTheme.colorScheme.primary)
+                Choice("Theme", options.theme, ThemeChoice.entries, { it.label }, changeTheme)
+            }
+        }
+        Section("About Kharcha")
+        Caption("Records are encrypted on this phone and excluded from Android backups.")
+        Spacer(Modifier.height(10.dp))
+        Caption("Reports use Nepal time and Gregorian dates. Weeks start on Sunday.")
+        Spacer(Modifier.height(10.dp))
         Caption(stringResource(R.string.coverage))
     }
 }

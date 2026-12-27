@@ -1,6 +1,10 @@
 package np.kharcha
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -23,42 +27,66 @@ fun Home(view: Dashboard, access: Access, status: Connection, navigate: (String)
         else -> "Listener connected"
     }
     Page {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(report.today.monthLabel(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Link("Add entry") { navigate("add") }
+        if (LocalDensity.current.fontScale > 1.18f) {
+            Brand()
+            Spacer(Modifier.height(12.dp))
+            AddButton { navigate("add") }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Brand()
+                AddButton { navigate("add") }
+            }
         }
-        Text(tracking, Modifier.fillMaxWidth().clickable { navigate("tracking") }
-            .heightIn(min = 48.dp).padding(vertical = 12.dp),
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-        HorizontalDivider()
-        if (report.pending > 0) Link("Review " + report.pending + if (report.pending == 1) " entry" else " entries") {
-            navigate("review")
+        Row(Modifier.fillMaxWidth().clickable { navigate("tracking") }.heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val dot = when {
+                tracking == "Listener connected" -> MaterialTheme.colorScheme.primary
+                !access.granted -> MaterialTheme.colorScheme.onSurfaceVariant
+                else -> Accent.AMBER.ink()
+            }
+            Box(Modifier.size(7.dp).background(dot, CircleShape))
+            Text(tracking, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Symbol(R.drawable.ic_chevron_right, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (rows.isEmpty()) {
-            Empty("Your ledger is empty", "Add a payment by hand or enable detection for eSewa and NIC ASIA.")
+            EmeraldSurface {
+                Column {
+                    Column(Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp)) {
+                        Text(report.today.monthLabel(), style = MaterialTheme.typography.labelLarge, color = ice)
+                        Spacer(Modifier.height(8.dp))
+                        Text("Your ledger is empty", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                        Spacer(Modifier.height(6.dp))
+                        Text("Your monthly spending will appear here after your first entry.",
+                            style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD1EEE2))
+                    }
+                    Peaks(Modifier.fillMaxWidth().height(134.dp))
+                }
+            }
+            Section("Start tracking")
+            SurfaceGroup {
+                Shortcut(R.drawable.ic_pencil, "Record a payment", "Add cash, income or an expense.") { navigate("add") }
+                HorizontalDivider(Modifier.padding(start = 48.dp))
+                Shortcut(R.drawable.ic_activity, "Automatic detection", "eSewa and NIC ASIA MoBank") { navigate("tracking") }
+            }
+            Spacer(Modifier.height(16.dp))
             if (!access.granted) AccessButton(false) else Link("Check tracking health") { navigate("tracking") }
             return@Page
         }
-        Spacer(Modifier.height(16.dp))
-        Caption("Spent this month")
-        Amount(month.totals.spent)
-        Spacer(Modifier.height(8.dp))
-        if (report.previous.count > 0) {
-            val change = month.totals.spent - report.previous.totals.spent
-            val comparison = when {
-                change == 0L -> "Same as last month"
-                change > 0L -> money(change) + " more than last month"
-                else -> money(-change) + " less than last month"
-            }
-            Caption(comparison)
-        } else Caption("No records for last month")
-        Spacer(Modifier.height(20.dp))
-        Trend(month)
+        SpendingPanel(report) { navigate("analytics") }
+        if (report.pending > 0) {
+            Shortcut(R.drawable.ic_circle_alert, "Review " + report.pending + if (report.pending == 1) " entry" else " entries",
+                "Excluded from totals until confirmed") { navigate("review") }
+        }
         Spacer(Modifier.height(12.dp))
-        Fact("Today", money(month.daily[report.today] ?: 0L))
-        Fact("This week", money(report.week.spent))
-        Fact("Monthly income", money(month.totals.income))
-        Fact("Net cash flow", money(month.totals.net))
+        SurfaceGroup {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Fact("Today", money(month.daily[report.today] ?: 0L))
+                HorizontalDivider(thickness = .5.dp)
+                Fact("This week", money(report.week.spent))
+            }
+        }
         view.data.budgets.forEach { budget ->
             val remaining = budget.status(month).remaining
             if (remaining < 0L) {
@@ -66,17 +94,23 @@ fun Home(view: Dashboard, access: Access, status: Connection, navigate: (String)
                     Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.error)
             }
         }
-        HorizontalDivider(Modifier.padding(top = 12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
             Text("Recent entries", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             Link("See all") { navigate("history") }
         }
         rows.take(4).forEach { row -> EntryLine(row) { navigate("entry/" + row.id) } }
         Section("Spending by source")
-        Source.entries.forEach { Fact(it.label, money(month.sources[it] ?: 0)) }
+        SurfaceGroup {
+            Source.entries.forEach { source ->
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SourceMark(source, 28.dp)
+                    Fact(source.label, money(month.sources[source] ?: 0))
+                }
+            }
+        }
         if (month.categories.isNotEmpty()) {
             Section("Top categories")
-            month.highest?.let { Caption("Highest spending · " + it.key.label) }
             Breakdown(month, 3)
         }
         Link("See analytics") { navigate("analytics") }
@@ -97,6 +131,10 @@ fun Home(view: Dashboard, access: Access, status: Connection, navigate: (String)
 fun Breakdown(report: Metrics, limit: Int = Int.MAX_VALUE) {
     val highest = report.highest?.value ?: 0L
     report.categories.toList().sortedByDescending { it.second }.take(limit).forEach { (category, value) ->
-        ProgressLine(category.label, value, highest)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val mark = category.mark()
+            Emblem(mark, 36.dp)
+            Column(Modifier.weight(1f)) { ProgressLine(category.label, value, highest, mark.second.ink()) }
+        }
     }
 }

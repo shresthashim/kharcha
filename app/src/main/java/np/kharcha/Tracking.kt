@@ -53,6 +53,8 @@ fun AccessButton(granted: Boolean) {
 
 @Composable
 fun Tracking(access: Access, connection: Connection) {
+    Emblem(R.drawable.ic_activity to Accent.MINT, 52.dp)
+    Spacer(Modifier.height(12.dp))
     Title(stringResource(R.string.tracking))
     Section("Android")
     Fact("Access", if (access.granted) "Granted" else "Off")
@@ -61,10 +63,18 @@ fun Tracking(access: Access, connection: Connection) {
     if (connection.recoveryFailed) Text("Could not check active notifications", color = MaterialTheme.colorScheme.error)
     if (connection.captureFailed) Text("A notification could not be processed", color = MaterialTheme.colorScheme.error)
     for (source in Source.providers) {
-        HorizontalDivider(Modifier.padding(top = 8.dp))
-        Section(source.label)
-        Fact("App status", if (source in access.available) "Installed" else "Unavailable")
-        Fact("Last detection", connection.lastSeen[source]?.let(::recordedTime) ?: "None yet")
+        Spacer(Modifier.height(12.dp))
+        SurfaceGroup {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SourceMark(source, 28.dp)
+                    Text(source.label, style = MaterialTheme.typography.titleMedium)
+                }
+                Fact("App status", if (source in access.available) "Installed" else "Unavailable")
+                Fact("Last detection", connection.lastSeen[source]?.let(::recordedTime) ?: "None yet")
+            }
+        }
     }
     Spacer(Modifier.height(16.dp))
     Caption(stringResource(R.string.access_scope))
