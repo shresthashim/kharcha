@@ -1,29 +1,53 @@
-# Ledger design
+# Kharcha design guide
 
-Kharcha helps people in Nepal understand their spending across cash, eSewa and NIC ASIA MoBank. The first screen makes the current period, net spending and tracking status visible together. A single tap opens manual entry or the spending report.
+Home answers three questions at a glance. How much have I spent this month? How much came in? Which payments changed the totals? A single tap opens **Add entry** or a spending breakdown.
 
-Use a 4 dp grid, 20 dp page margins, 48 dp minimum touch targets, subtle dividers and grouped rows. Align values at the end of each row. Every chart has a period, an NPR amount and a text alternative. Check narrow screens and enlarged text in both themes.
+<p align="center">
+  <img src="docs/screenshots/home.png" width="30%" alt="Home in light mode">
+  <img src="docs/screenshots/home-dark.png" width="30%" alt="Home in dark mode">
+  <img src="docs/screenshots/selection.png" width="30%" alt="Filtered transaction selection">
+</p>
 
-Design review informed by [unslop by Damir Sokolovsky](https://heydamir.design/unslop), CC BY 4.0.
+## Color and type
 
-## First emulator review
+The [Compose theme](app/src/main/java/np/kharcha/Theme.kt) defines both palettes. Light mode uses pale surfaces and pine actions. Dark mode separates near-black backgrounds and charcoal rows with mint controls.
 
-The 320 dp tracking view exposed unnecessary wrapping in two Android status labels and test content behind the system bar. Shorten those labels and use safe drawing insets in the synthetic host. At 1.6× text, stack facts vertically. The activity already reserves insets.
+| Role | Light | Dark |
+| --- | --- | --- |
+| Background | `#F8F9F6` | `#101613` |
+| Group surface | `#FFFFFF` | `#19211E` |
+| Main text | `#16241F` | `#F2F6F2` |
+| Supporting text | `#56645E` | `#ACBDB4` |
+| Primary action | `#006B50` | `#83E2B7` |
+| Text on action | `#FFFFFF` | `#003624` |
 
-For the main ledger, lead with the Gregorian reporting month, listener status and exact net spending in emerald. Use bars for recorded daily activity, a visible baseline for refunds and text descriptions of each interval. Keep the ledger flat, with muted source lines and a separate right-aligned amount column. Split longer values onto a new line. The current theme follows Android until explicitly changed. Use a compact, labelled bottom bar and standard Material press feedback. Financial data never animates through intermediate amounts.
+The primary button text contrast is 6.52 to 1 in light mode and 8.71 to 1 in dark mode. Supporting text on the page background measures 5.88 to 1 and 9.33 to 1 respectively. Test the actual components, including their disabled and selected states, after changing a color.
 
-## Modern dashboard and payment controls
+Manrope uses weights from 400 to 800 and tabular numbers. Right-align amounts and put long values on a separate line. Show the sign and currency explicitly. A chart has a named period, an amount and a text alternative. Keep a visible baseline for refunds. Financial values never animate through intermediate amounts.
 
-An emerald panel groups monthly spending, cumulative change, income and net cash flow. Open it to compare individual days in Analytics. Plot only confirmed records. An empty ledger shows a Himalayan illustration in daylight or moonlight without fake transactions. Cash and provider payments share the same signed amount column. Category symbols and labels help identify rows. Choosing a row replaces the symbol with a checkbox and shows explicit edit and delete controls.
+## Interaction and accessibility
 
-Light mode uses a warm, pale surface, white groups and pine green actions. Dark mode uses three charcoal tones for the background, rows and controls, with mint actions. Manrope uses tabular figures and distinct weights for headings, amounts, controls and secondary details. Both the typeface and Lucide outline icons are packaged locally with licenses in app/src/main/assets/licenses. The layout uses 20 dp page margins and 48 dp minimum touch targets. Larger text stacks values and selectively hides inactive navigation labels while preserving their spoken names.
+- Use a 4 dp spacing grid, 20 dp page margins and 48 dp minimum touch targets. Group related rows with subtle dividers. Use 14 dp control corners and 20 dp panels.
+- Show the empty ledger with an original mountain illustration. Only plot confirmed entries. Separate access, connection and last detection in Tracking health.
+- Show Cash, eSewa and NIC ASIA as direct choices for manual entries. Keep detected and imported sources fixed. Selecting entries shows checkboxes, a count and explicit edit and delete actions.
+- Save stays above the keyboard. Below 224 dp of available height, the actions scroll with the form. Ignore repeated taps during submission and while a successful editor closes.
+- At larger text sizes, stack values and options. Preserve spoken names when inactive tab labels are hidden. Check both themes at 320 dp and at 160% text.
+- System, Light and Dark apply to controls, dialogs, the calendar and [system bars](https://developer.android.com/reference/androidx/activity/SystemBarStyle). Interpret a [date picker value](https://developer.android.com/reference/kotlin/androidx/compose/material3/DatePickerState) as a UTC calendar day before using that date in Nepal.
+- The active tab changes color over 170 ms. Screens fade in over 180 ms and out over 120 ms.
 
-Design research included [Monzo Trends](https://monzo.com/blog/trends), [Copilot's dashboard](https://help.copilot.money/en/articles/6045480-dashboard-tab-overview), [Android accessibility](https://developer.android.com/guide/topics/ui/accessibility/apps) and [Material 3 for Compose](https://developer.android.com/develop/ui/compose/designsystems/material3). The design keeps tracking and recent records close to the chart and makes manual entry available with one tap. Assets come from [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope) and [Lucide](https://lucide.dev/license) 0.548.0.
+## Identity and credits
 
-## Entry, theme and calendar controls
+<img src="docs/brand/kharcha.svg" alt="Kharcha wallet and mountain mark" width="76" height="76">
 
-Use a three-choice radio group when all options fit. Manual entries show Cash, eSewa and NIC ASIA with their marks. Settings offers System, Light and Dark in one row. Use a soft green selection fill and a visible check in the stacked large-type layout. A detected or imported entry keeps its source. See the [original artwork and source credits](docs/brand/README.md).
+The [editable original](docs/brand/kharcha.svg) combines a wallet, Himalayan peaks and a golden sun. The launcher has separate full-color and monochrome artwork. The [repository cover](docs/brand/cover.svg) and [download button](docs/brand/download.svg) follow the viewer's color scheme. The [QR code](docs/brand/install.svg) opens the GitHub prerelease page.
 
-The single and bulk editors keep Save above the keyboard. In short windows under 224 dp the actions scroll with the form. Busy buttons reject taps and a successful closing save stays disabled for the remaining transition. Dialogs inherit the Material palette. A [Material date picker](https://developer.android.com/reference/kotlin/androidx/compose/material3/DatePickerState) represents a calendar day in UTC. Convert that day to the same Gregorian date in Nepal before composing the entry time.
+| Payment source | Official artwork | Local asset |
+| --- | --- | --- |
+| eSewa | [Google Play listing](https://play.google.com/store/apps/details?id=com.f1soft.esewa) | [192 px PNG](app/src/main/res/drawable-nodpi/esewa.png) |
+| NIC ASIA MoBank | [Google Play listing](https://play.google.com/store/apps/details?id=com.f1soft.nicasiamobilebanking) | [192 px PNG](app/src/main/res/drawable-nodpi/mobank.png) |
 
-The [Android launch screen](https://developer.android.com/develop/ui/views/launch/splash-screen) uses the launcher artwork on Android 12 and later. Initial window colors follow the system. [System bars](https://developer.android.com/reference/kotlin/androidx/activity/SystemBarStyle) follow the saved choice after settings load. The bottom tab indication transitions in 170 ms. Screens fade in over 180 ms and out over 120 ms.
+Keep the source marks untinted and pair them with text. They identify payment sources and remain the property of their owners. Kharcha is independent of both providers. All app assets are local.
+
+[Manrope](https://github.com/google/fonts/tree/main/ofl/manrope) and [Lucide](https://lucide.dev/license) 0.548.0 ship with their [font license](app/src/main/assets/licenses/manrope-ofl.txt) and [icon license](app/src/main/assets/licenses/lucide.txt). The repository artwork uses Manrope lettering.
+
+Design references include [Material 3 for Compose](https://developer.android.com/develop/ui/compose/designsystems/material3), [Android accessibility](https://developer.android.com/guide/topics/ui/accessibility/apps), [Monzo Trends](https://monzo.com/blog/trends) and [Copilot's dashboard](https://help.copilot.money/en/articles/6045480-dashboard-tab-overview). Design review used [unslop by Damir Sokolovsky](https://heydamir.design/unslop), CC BY 4.0.

@@ -1,27 +1,15 @@
 # Roadmap
 
-## Available for evaluation
+The [0.1.0 prerelease](CHANGELOG.md) brings together manual tracking, optional notification capture, reports and on-device storage. See [Progress](PROGRESS.md) for completed work.
 
-| Milestone | Pull requests | Status |
-| --- | --- | --- |
-| Project setup and source filtering | [#2](https://github.com/shresthashim/kharcha/pull/2), [#3](https://github.com/shresthashim/kharcha/pull/3) | Android build, permission audit, provider allowlist and listener |
-| Encrypted ledger and accounting | [#4](https://github.com/shresthashim/kharcha/pull/4), [#5](https://github.com/shresthashim/kharcha/pull/5), [#6](https://github.com/shresthashim/kharcha/pull/6) | Room migrations, replay protection, transfer matching and exact NPR totals |
-| Daily use | [#7](https://github.com/shresthashim/kharcha/pull/7), [#8](https://github.com/shresthashim/kharcha/pull/8), [#9](https://github.com/shresthashim/kharcha/pull/9) | Navigation, manual and bulk changes, search, reports and limits |
-| Privacy and design | [#10](https://github.com/shresthashim/kharcha/pull/10), [#11](https://github.com/shresthashim/kharcha/pull/11) | Optional app lock, reset, themes, source artwork and launcher |
-| Statements and reports | [#12](https://github.com/shresthashim/kharcha/pull/12), [#13](https://github.com/shresthashim/kharcha/pull/13) | Local CSV reconciliation and PDF output |
-| Verification and interaction improvements | [#14](https://github.com/shresthashim/kharcha/pull/14), [#15](https://github.com/shresthashim/kharcha/pull/15) | Disputed amounts, conservative detection, keyboard access and direct source and theme controls |
+## Before a stable release
 
-These branches build on one another. Review changes from the foundation upward. The project owner decides which branches to merge and when to release.
+1. **Check real delivery** in [issue #1](https://github.com/shresthashim/kharcha/issues/1). Record Android and provider versions, grouping, update timing, redaction, background restrictions, reboot recovery and access revocation. Report only synthetic reproductions.
+2. **Check device behavior** on representative phones. Exercise biometric enrollment and fallback, app locking, local file selection, interrupted exports, reset and a signed upgrade. Verify that an existing ledger survives an update.
+3. **Check compatibility** with current Android targets and dependency versions. Measure large-ledger search and report generation on lower-memory devices before changing query or pagination behavior.
+4. **Review the release** with the owner. Recheck permissions, the public signing fingerprint, asset rights and the exact APK using the [verification guide](TESTING.md).
 
-## Before release
+## Later improvements
 
-1. Complete [physical-device verification](https://github.com/shresthashim/kharcha/issues/1) without exposing provider or personal data. Record supported Android and provider versions. Add synthetic regression cases where wording or behavior is different.
-2. Confirm screen-lock enrollment changes, file selection, reset, signing, upgrade and uninstall behavior with throwaway data. Evaluate performance on low-memory devices with large ledgers.
-3. Review dependency and target SDK notices, accessibility, provider artwork use and the final manifest. Run the verification suite against the proposed release commit.
-4. Obtain owner approval before merging, distributing a signed production build or publishing release notes.
-
-## Later work
-
-- Complete resource extraction and validate a Nepali translation with native readers.
-- Add spreadsheet mappings only after confirming provider formats and verifying amounts, directions and dates using safe synthetic equivalents.
-- Consider query and paging changes if large-ledger measurements show a need. Keep accurate totals, stale-selection protection and the existing offline boundary.
+- Complete string resource extraction. Review Nepali translations with native speakers before enabling the locale.
+- Add spreadsheet mappings only when verified provider formats and safe synthetic fixtures are available. Check amounts, directions, dates, fees and duplicate handling before accepting a new format.

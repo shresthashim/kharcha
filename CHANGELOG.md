@@ -1,23 +1,29 @@
-# Changelog
+# Release notes
 
-## 0.1.0-dev · Unreleased
+## [0.1.0](https://github.com/shresthashim/kharcha/releases/tag/v0.1.0) · Android prerelease
 
-### Ledger and capture
+**Android 9 or newer** · NPR · English · Nepal time · Version code 2
 
-- Added an offline NPR ledger encrypted with SQLCipher and a Keystore-wrapped secret.
-- Added an exact-package listener for eSewa and NIC ASIA MoBank. Added active-notification recovery and a tracking health screen.
-- Separated transaction amounts, fees and reported balances. Held ambiguous results for review and kept opaque replay markers after individual deletion.
-- Reconciled bank and wallet transfers with direction, time and provider evidence. Kept charges separate. Added local merchant category rules.
+The first shareable build is a signed universal APK for ARM and x86 devices. [Download the APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.0/Kharcha-0.1.0.apk) and [verify the download](SECURITY.md#verify-the-android-package).
 
-### Everyday use
+### Record and correct payments
 
-- Added a manual editor for cash, eSewa and NIC ASIA. Added one-tap choices for direction and source, a Nepal-date calendar and a save action that remains reachable with the keyboard open.
-- Added search, filters, single and multi-selection, batch edits, delete confirmation and stale-selection safeguards.
-- Added a monthly summary, detailed trends, date comparisons, optional overall and category limits, and local warnings.
-- Introduced light, dark and system themes, Manrope type, an original Himalayan wallet SVG, launcher variants and offline source logos.
+- Add expenses or income from Cash, eSewa or NIC ASIA MoBank. Choose the date, time, merchant, category and note.
+- Search or filter transactions. Edit, exclude or delete a single entry. Select several to change common fields or remove them together after confirmation.
+- Turn on optional notification tracking for the two supported providers. Inspect access, listener connection and the last successful detection separately. Review uncertain entries before they count.
 
-### Privacy and files
+### Understand spending
 
-- Added an optional biometric lock, supported Android screen-lock fallback, timed relocking, a protected activity and local reset.
-- Added a validated CSV preview, atomic import, CSV export and a single-page PDF spending summary through the Android document picker.
-- Added a permission audit, versioned migration tests, Android instrumentation, synthetic preview fixtures and pull request checks.
+- Follow confirmed spending, income and net cash flow. Compare date ranges, inspect categories and set optional monthly limits.
+- Keep matched bank and wallet transfers out of spending totals. Track fees, refunds and cash withdrawals separately.
+- Choose light, dark or system appearance. The app includes a Himalayan wallet icon, the original provider logos and locally bundled typography.
+
+### Protect and move data
+
+- Keep the ledger on your phone with encrypted storage and an optional Android app lock.
+- Preview and reconcile local UTF-8 CSV files. Save transactions as CSV or a spending summary as PDF. Exported documents are unencrypted.
+- Install next to the earlier evaluation build. The signed app starts with separate storage. [Transfer entries](STATEMENTS.md#move-from-the-evaluation-build) before removing an older copy.
+
+### What still needs checking
+
+The [automated checks](PROGRESS.md) use synthetic data. Real provider notifications, physical biometric sensors and manufacturer file pickers remain unverified. Provider-specific Excel files are unsupported. See [known limitations](KNOWN_LIMITATIONS.md) before relying on automatic capture.

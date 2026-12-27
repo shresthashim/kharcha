@@ -1,74 +1,99 @@
-<p align="center"><img src="docs/brand/kharcha.svg" alt="" width="84" height="84"></p>
+# ![Kharcha — Your money, automatically organized.](docs/brand/cover.svg)
 
-# Kharcha
+<p align="center">
+  <strong>Track cash, eSewa and NIC ASIA MoBank in one offline NPR ledger.</strong><br>
+  Built for Nepal. No sign-up or ads.
+</p>
 
-**Your money, automatically organized.**
+<p align="center">
+  <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.0/Kharcha-0.1.0.apk"><img src="docs/brand/download.svg" alt="Download Kharcha 0.1.0 APK" width="206" height="50"></a>
+  <br>
+  <strong>Android 9+</strong> · 11.7 MiB<br>
+  <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.0">0.1.0 prerelease</a> · <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.0/Kharcha-0.1.0.apk.sha256">SHA-256</a>
+</p>
 
-Kharcha is an offline expense and income tracker for Android 9 and later. It records payments in Nepalese rupees, shows where the money went and keeps a local history you can correct. Use it by hand, or let it recognize supported notifications from eSewa and NIC ASIA MoBank.
+<details>
+<summary>Scan to open on a phone</summary>
 
-## Evaluation build 0.1.0-dev
+<p align="center">
+  <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.0"><img src="docs/brand/install.svg" width="205" height="205" alt="QR code for the Kharcha 0.1.0 GitHub prerelease"></a>
+  <br>Choose <strong>Kharcha-0.1.0.apk</strong> under Assets.
+</p>
 
-The working app is on the [evaluation branch](https://github.com/shresthashim/kharcha/tree/docs/evaluation-build) while the owner reviews the [stacked pull requests](ROADMAP.md). Automatic detection has been exercised with synthetic fixtures. [Real provider and device validation](https://github.com/shresthashim/kharcha/issues/1) remains open. Treat the ledger as a record of observed activity and check it against your statements.
+</details>
 
-| Light | Dark | Add an expense |
-| --- | --- | --- |
-| <img src="docs/screenshots/home.png" width="260" alt="Light dashboard with an emerald spending chart"> | <img src="docs/screenshots/home-dark.png" width="260" alt="Dark dashboard with the same data"> | <img src="docs/screenshots/expense-night.png" width="260" alt="One-tap source selection and expense editor"> |
+<p align="center">
+  <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="31%" alt="Light Home showing monthly spending of NPR 5,261.50 and recent payments"></a>
+  <a href="docs/screenshots/expense-night.png"><img src="docs/screenshots/expense-night.png" width="31%" alt="Dark manual expense form with eSewa selected and NPR 249.50 entered"></a>
+  <a href="docs/screenshots/analytics.png"><img src="docs/screenshots/analytics.png" width="31%" alt="Analytics with daily spending and category totals"></a>
+</p>
 
-All screenshots use made-up transactions in an isolated test activity. A new ledger starts empty. See the [screenshots](docs/screenshots) and [editable SVG](docs/brand/kharcha.svg).
+<p align="center"><sub>Synthetic examples · <a href="docs/screenshots">All screenshots</a></sub></p>
 
-## First steps
+## Your first payment
 
-1. Launch Kharcha and choose **Continue without access** for a manual ledger. To try automatic detection, use **Open notification access**. Android grants broad visibility. Kharcha checks the source package and current profile before reading notification content.
-2. Tap **Add entry** on Home or Transactions. Choose **Expense** or **Income**, enter an amount in NPR, choose Cash, eSewa or NIC ASIA, check the date and time, and tap **Save entry**. A merchant, category and note are optional.
-3. Open **Transactions** to search or filter. Tap a row to inspect, edit, exclude or delete it. Long-press a row or tap **Select** to edit or delete one or more entries. **Select all** uses the current filtered results. A bulk edit only replaces fields you choose. Confirm the count before applying changes or deleting.
-4. Use **Review** to resolve uncertain records and possible repeats before they affect totals. Excluded records stay in history. Check **Settings → Tracking health** for access, connection, installed apps, recent detections and background restrictions.
-5. In **Settings**, choose System, Light or Dark. Optional **Monthly limits** show in-app warnings. **Privacy and security** lets you enable Android authentication, choose when to lock or erase local app data.
+1. **Install** the [signed APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.0/Kharcha-0.1.0.apk) from GitHub Releases. Open it from Downloads and follow Android’s prompts. You can [verify the file and signing certificate](SECURITY.md#verify-the-android-package) before installing.
+2. Choose **Continue without access**. Tap **Add entry**, select Expense or Income, enter an amount and choose Cash, eSewa or NIC ASIA. Check the Nepal date and time, then tap **Save entry**.
+3. In **Transactions**, tap a row to edit, exclude or delete it. To change several entries, filter the list and long-press a row or tap **Select**. **Select all** applies to the filtered results. Choose the fields to replace and check the count before confirming.
+4. Open **Analytics** to compare dates, categories and payment sources. In **Settings**, set optional monthly limits and choose System, Light or Dark.
 
-| Selected payments | Import preview | Settings |
-| --- | --- | --- |
-| <img src="docs/screenshots/selection.png" width="260" alt="Select, edit or delete the chosen entries"> | <img src="docs/screenshots/statement.png" width="260" alt="Statement preview identifying a repeated payment"> | <img src="docs/screenshots/settings-night.png" width="260" alt="Appearance, security and document controls"> |
+**Already using the evaluation APK?** The signed app installs separately and starts empty. Keep your old copy until you have [moved your entries](STATEMENTS.md#move-from-the-evaluation-build) and checked the totals.
 
-## How totals work
+<details>
+<summary>See dark mode, multi-select and the CSV preview</summary>
 
-Amounts use integer paisa. Reports use Gregorian dates in Asia/Kathmandu, with weeks starting on Sunday. Confirmed payments and fees increase spending. Refunds reduce spending. Cash withdrawals are shown separately. Internal transfers affect neither income nor spending.
+<p align="center">
+  <a href="docs/screenshots/home-dark.png"><img src="docs/screenshots/home-dark.png" width="31%" alt="Monthly activity in dark mode"></a>
+  <a href="docs/screenshots/selection.png"><img src="docs/screenshots/selection.png" width="31%" alt="Two selected entries with Edit and Delete actions"></a>
+  <a href="docs/screenshots/statement.png"><img src="docs/screenshots/statement.png" width="31%" alt="Statement preview showing which rows will be imported or skipped"></a>
+</p>
 
-For example, funding eSewa with NPR 5,000 from your bank and then paying NPR 1,200 at a shop leaves NPR 1,200 of spending before any fee. Matching the two funding entries requires a transfer cue and supporting evidence. Equal amounts alone are insufficient.
+</details>
 
-**Analytics** covers today, this week, this month, last month, this year and inclusive custom dates. A reported balance carries the time it appeared in a notification. A delayed or missing message can change the apparent date or leave a gap.
+## How spending is counted
 
-## Privacy and documents
+Moving **NPR 5,000** from your bank to your own eSewa wallet and spending **NPR 1,200** at a shop should show **NPR 1,200 spent**. Kharcha links the two sides of a top-up when the source, direction, timing and transfer details agree. A separate NPR 5 fee would bring spending to NPR 1,205.
 
-- Kharcha requires no account, banking credentials, internet permission, SMS access or accessibility service. It includes no telemetry or cloud synchronization. Provider artwork and typefaces ship with the app.
-- Notification access is optional. Disable it through **Settings → Tracking health → Manage notification access**. Reconnection can recover only notifications still available to Android.
-- The database is encrypted with SQLCipher. A key stored in Android Keystore protects the database secret. Backups are disabled. The optional screen lock leaves background capture available.
-- Use **Settings → Import and export** to preview a [local CSV](STATEMENTS.md) or save a CSV or [PDF summary](docs/screenshots/report.png). The CSV contains notes and references. Exported files are unencrypted, stay outside the app and must be removed separately. Proprietary Excel import awaits a verified format.
-- Review the [security model](SECURITY.md) and [known limitations](KNOWN_LIMITATIONS.md) before testing. Keep real financial data out of debug environments and issue reports.
+| In the ledger | In your reports |
+| --- | --- |
+| Payments, fees and refunds | Payments and fees add to spending. Refunds reduce it. |
+| Incoming payments and cash withdrawals | Income and withdrawals appear separately in cash flow. |
+| Matched internal transfers | Both entries stay visible without increasing spending or income. |
+| Uncertain or excluded entries | Only confirmed entries contribute to totals. Check **Review** for possible repeats and conflicts. |
 
-## Build and verify
+Amounts use integer paisa. Dates use the Gregorian calendar in Nepal time. Weeks start on Sunday.
 
-Install JDK 21, Android SDK 36, Build Tools 36.0.0 and the Android command-line tools. Set ANDROID_HOME or set sdk.dir in your local.properties file. Initial dependency downloads require a network connection on the development computer. If you cloned the repository before the app branches were merged, check out the evaluation branch first.
+## Optional notification tracking
+
+Open **Settings → Tracking health** to check notification access, listener connection and the last detection for each provider. Android grants broad notification access. Kharcha checks the exact source package and Android profile before reading content. Only supported eSewa and NIC ASIA MoBank notifications are eligible.
+
+**Provider coverage is still being tested.** Emulator checks use synthetic examples. A connected listener cannot recover every missed payment. Dismissed, hidden or never-posted alerts may require a manual entry or [CSV reconciliation](STATEMENTS.md). See [physical phone testing](https://github.com/shresthashim/kharcha/issues/1) and [known limitations](KNOWN_LIMITATIONS.md).
+
+## Your data stays on the device
+
+- The ledger is encrypted with SQLCipher. Android Keystore protects its database secret. Enable the optional app lock under **Settings → Privacy and security**.
+- The app requests no internet, SMS or accessibility permission. It has no cloud backup or telemetry. You can use the manual ledger with notification access off.
+- **Import and export** previews local CSV files and saves a transaction CSV or a [one-page PDF report](docs/screenshots/report.png). Exports are unencrypted, survive app deletion and need their own safe storage.
+
+## Build from source
+
+[![Android verification](https://github.com/shresthashim/kharcha/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/shresthashim/kharcha/actions/workflows/android.yml?query=branch%3Amain)
+
+Use JDK 21, Android SDK 36, build tools 36.0.0 and Android command-line tools. Set `JAVA_HOME` and `ANDROID_HOME`.
 
 ```sh
-git switch docs/evaluation-build
+git clone https://github.com/shresthashim/kharcha.git
+cd kharcha
 ./gradlew assembleDebug testDebugUnitTest lintDebug
 python3 scripts/audit_manifest.py
 ```
 
-The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. Use a disposable emulator without financial apps for verification. Select the intended emulator with ANDROID_SERIAL before installing or running tests.
+The development APK is `app/build/outputs/apk/debug/app-debug.apk`. It installs as **Kharcha Dev**. Follow the [verification guide](TESTING.md) for instrumentation, optimized builds and signing.
 
-```sh
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-./gradlew connectedDebugAndroidTest
-```
-
-The [Android workflow](.github/workflows/android.yml) builds and checks feature branches. Pull requests also run Android 15 instrumentation and publish debug and test artifacts. Releases and merges require owner approval.
-
-## Project guides
-
-| Area | Documentation |
+| Guide | Start here |
 | --- | --- |
-| Development | [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Design](DESIGN_SYSTEM.md) · [Artwork credits](docs/brand/README.md) |
-| Verification | [Testing](TESTING.md) · [Progress](PROGRESS.md) · [Contributing](CONTRIBUTING.md) |
-| Delivery | [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Evaluation notes](RELEASE_NOTES.md) |
+| Use the app | [Files and transfers](STATEMENTS.md) · [Security](SECURITY.md) · [Release notes](CHANGELOG.md) |
+| Understand the code | [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Design and credits](DESIGN_SYSTEM.md) |
+| Contribute | [Contributing](CONTRIBUTING.md) · [Test results](PROGRESS.md) · [Roadmap](ROADMAP.md) |
 
-Kharcha is independent of eSewa and NIC ASIA. The provider marks identify payment sources and remain the property of their owners.
+Kharcha is independent of eSewa and NIC ASIA. Their logos identify payment sources. The [Kharcha wallet mark](docs/brand/kharcha.svg) is original artwork.

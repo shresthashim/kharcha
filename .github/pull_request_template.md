@@ -1,13 +1,14 @@
-## Objective and related issues
+## Purpose
 
-## Changes and decisions
+Describe the user-visible change, the decision behind it and any related issue.
 
-## Verification and screenshots
+## Verification
 
-Use synthetic records only.
+List the commands and devices used, actual results and remaining gaps. Include light and dark screenshots for visual changes. Use synthetic data only.
 
-## Privacy and remaining limitations
+## Review
 
-- [ ] Reviewed the diff and merged permissions
-- [ ] Exercised relevant success and failure cases
-- [ ] Recorded results and remaining device checks
+- [ ] Checked the staged diff and the affected documentation.
+- [ ] Checked applicable tests, migrations and APK permissions.
+- [ ] Confirmed that no private data, notification content, logs or signing files are included.
+- [ ] Separated emulator evidence from physical phone or provider validation.
