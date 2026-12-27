@@ -31,3 +31,7 @@ The four tabs, setup, searchable timeline, details, tracking and current-month r
 PRs #5, #6 and #7 passed both checks, including 9, 11 and 15 Android tests respectively. The migration test now uses serialization core 1.8.1. Reviewed first launch, dashboard, history, details, analytics, tracking, dark mode and enlarged-text screenshots.
 
 Local debug build, lint, APK signature and permission audit, 27 JVM tests and Android test compilation passed for manual input, filters, correction and single or batch selection. Added Android coverage for the v4 migration, deliberate duplicate amounts, stale selections, linked transfers and Compose-to-Room edits and deletions. Emulator validation is pending.
+
+## Periods and limits
+
+Analytics now supports today, this week, this month, last month, this year and custom inclusive ranges. Overall and category limits repeat monthly. Warnings appear in the app so budgeting needs no extra permissions. The debug build, lint, 27 unit tests, signature, manifest audit and instrumentation compilation passed. CI will exercise date selection and limit changes after edits and deletions.

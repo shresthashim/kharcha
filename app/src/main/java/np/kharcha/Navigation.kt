@@ -114,7 +114,8 @@ fun LedgerApp(
                     navigate("entry/" + it.id)
                 }
             }
-            composable("analytics") { Analytics(view) }
+            composable("analytics") { Analytics(view) { navigate("budgets") } }
+            composable("budgets") { Budgets(view, actions) }
             composable("settings") { SettingsPage(options, changeTheme, navigate) }
             composable("tracking") {
                 Page {
