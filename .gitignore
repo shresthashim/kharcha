@@ -8,6 +8,13 @@ local.properties
 *.aab
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.pk8
+*.pem
+*.idsig
+keystore.properties
+signing.properties
 *.db*
 *.csv
 *.xlsx

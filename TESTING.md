@@ -1,47 +1,51 @@
-# Verification
+# Verification guide
 
-Set ANDROID_HOME or sdk.dir in local.properties. Use JDK 21 and Android SDK 36 with build tools 36.0.0.
+Use synthetic records and a disposable emulator with no financial accounts. Test results and unresolved device checks are in [Progress](PROGRESS.md) and [issue #1](https://github.com/shresthashim/kharcha/issues/1).
 
-    ./gradlew assembleDebug testDebugUnitTest lintDebug
-    ./gradlew connectedDebugAndroidTest
-    apkanalyzer manifest permissions app/build/outputs/apk/debug/app-debug.apk
+## Build both variants
 
-Run instrumentation only on a dedicated test device. Check for an empty first launch, access denial, reconnection, reboot with an active notification, revoked access, offline mode, process death, large type and dark mode. Confirm unrelated sources cannot trigger content reads. Inspect logcat locally for accidental payload output. Do not upload device logs.
+Install JDK 21, Android SDK platform 36, build tools 36.0.0 and the Android command-line tools. Set `JAVA_HOME` and `ANDROID_HOME`. Run from the repository root.
 
-See PROGRESS.md for results and issue #1 for hardware validation.
+```sh
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/36.0.0:$PATH"
+./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug assembleRelease lintRelease
+python3 scripts/audit_manifest.py
+python3 scripts/audit_manifest.py --release app/build/outputs/apk/release/app-release-unsigned.apk
+zipalign -c -P 16 4 app/build/outputs/apk/release/app-release-unsigned.apk
+git diff --cached --check
+```
 
-Run `python3 scripts/audit_manifest.py` after packaging. This checks the APK permission set, package visibility, backup flag, cleartext policy and listener binding. CI uploads screenshots rendered in an isolated synthetic Compose host. The real activity uses FLAG_SECURE. Instrumentation is restricted to a disposable device.
+The [Android workflow](.github/workflows/android.yml) runs both builds and manifest checks. Pull requests and pushes to `main` also run the Android 15 tests. The CI APK is **Kharcha Dev**. The release output remains unsigned until the maintainer signs it locally.
 
-## Manual entry regression checks
+## Exercise the app
 
-Use an empty disposable emulator with notification access off. Add synthetic income of NPR 120.25 from Home. Verify both the database insert and the return to Home. Edit it to NPR 75.50, cancel a delete and then confirm deletion. Repeat from Transactions with Select or long press. Select a single payment among equal amounts and confirm that the adjacent entry is unchanged. Filter to two of three entries before Select all, edit the matching pair, then delete the pair. The hidden row must survive.
+With one disposable device connected, run `./gradlew connectedDebugAndroidTest`. On a clean Android 15 emulator, `bash scripts/emulator_checks.sh` also collects synthetic screenshots from the test host. The actual ledger activity uses a secure window. Never capture a real user's financial screen or publish device logs.
 
-The Android 9 test host writes opted-in fixture images only to private files. Copy them with adb run-as on the disposable debug emulator before uninstalling. Newer CI emulators publish the synthetic fixture directory in their test reports. Real user activity remains protected.
+| Area | What to check |
+| --- | --- |
+| First launch | Start offline, skip notification access and verify the empty ledger. Stop the app, reopen it and check the saved setup choice. |
+| Manual entries | Record NPR 120.25 of income, change the source to cash and edit the amount to NPR 75.50. Cancel a deletion, then confirm it. Repeat with the keyboard visible and a rapid double tap on Save. |
+| Selection | Create three entries, including two equal amounts. Edit one. Filter to two, use **Select all**, change one field and delete the pair. Verify that the hidden row and its notes survived. |
+| Accounting | Match both sides of a synthetic NPR 5,000 top-up and a separate fee. A subsequent NPR 1,200 purchase contributes just NPR 1,200 plus the fee. Unresolved repeats stay in Review. |
+| Visuals | Inspect a 320 dp screen and a regular phone at normal and 160% text. Check light, dark and system appearance, the calendar, tab labels, untinted provider icons and keyboard clearance. |
+| Local files | Preview the [sample CSV](STATEMENTS.md), cancel, import and reimport. Check the skipped count, a lock during file selection, an interrupted write and PDF dates. Remove exported test files. |
+| Storage and lock | Exercise Room migrations, a missing or damaged wrapped key, authentication cancellation, lock delays, process death and reset in a disposable profile. Verify no automatic ledger replacement. |
+| Notifications | Check source rejection before a payload read. Test grant, binding, reboot, reconnection and revocation on an empty emulator. Inspect only Kharcha's service state. |
 
-## Documents
+A bound service confirms the Android connection. Real provider behavior requires separate device validation. Never dump active notifications or send provider data to GitHub.
 
-Run DocumentTest and StatementDbTest for the Android intent contract, URI filtering, cancellation, synthetic lock transition, no-write preview, duplicate checks, portable identity, edit and deletion replay, invalid files, report dates and PDF rendering. Most tests use controlled streams. On a test device, repeat with Android Files and a private folder using the synthetic CSV in STATEMENTS.md. Verify cancel, review, repeated import, loss of access, lock during selection and an interrupted save. Remove exported test files afterward.
+## Sign a mobile build
 
-## Notification service lifecycle
+Keep the private key and password outside the checkout. Use the same signing identity for each `np.kharcha.app` update. The signing script reads an existing keystore. Its default alias is `kharcha`. Set `KHARCHA_KEY_ALIAS` if necessary. Leave `KHARCHA_PASSWORD_FILE` unset for an interactive prompt, or set it to the path of an owner-only password file. Never put the password in a command line or Gradle property.
 
-On a disposable, empty test emulator, verify that access starts off. Enable access for Kharcha, confirm that Android binds CaptureService, reboot, unlock the emulator and verify a fresh binding. Revoke notification access and confirm that Android removes the service. Inspect only the Kharcha service state. Never dump active notification payloads or copy notification histories into test output. A binding says nothing about whether a provider posts a usable notification.
+```sh
+export KHARCHA_KEYSTORE=/private/path/to/kharcha.p12
+bash scripts/sign_release.sh
+cd build/deliverables
+sha256sum -c Kharcha-0.1.0.apk.sha256
+apksigner verify --verbose --print-certs Kharcha-0.1.0.apk
+```
 
-## Entry and appearance controls
+The script verifies the manifest, signature, 16 KiB ZIP alignment and four CPU architectures. Compare the signer against [the published certificate fingerprint](SECURITY.md). Retain the R8 mapping privately with the build record.
 
-Open Settings and select Light, Dark and System. Check the selected radio option, calendar contrast and readable status bar. Repeat with text at 160% and a portrait width of 320 dp. Open Add entry and verify that the two real provider marks are untinted in both themes. Select a bank, save a synthetic payment and change it to cash. In a pair of equal amounts, make sure only the selected source changes. Test editing with the keyboard visible, a failed save followed by retry, repeated taps during a delayed write and after success, and a 198 dp high editing area. A leap day selected in the calendar should survive confirmation unchanged.
-
-## Packaging and review
-
-From the repository root, run the following after configuring JDK 21 and Android SDK 36. Put the SDK's build-tools/36.0.0 directory on PATH for apksigner and zipalign. The unsigned variant is for inspection only.
-
-    ./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug assembleRelease lintRelease
-    python3 scripts/audit_manifest.py
-    python3 scripts/audit_manifest.py app/build/outputs/apk/release/app-release-unsigned.apk
-    apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk
-    zipalign -c -P 16 4 app/build/outputs/apk/debug/app-debug.apk
-    zipalign -c -P 16 4 app/build/outputs/apk/release/app-release-unsigned.apk
-    git diff --cached --check
-
-On a clean Android 15 emulator with no financial accounts, run `bash scripts/emulator_checks.sh` to generate the same synthetic screenshots as CI. This script expects one disposable device and uses its Pictures folder. For Android 9, run the instrumented tests directly with the captureFixtures argument and copy the app-private fixture files before uninstalling. Never collect real-device notification or transaction screenshots.
-
-Before sharing a test build, record the commit, variant, Android versions, test counts and unresolved checks. Verify that the APK contains the required source artwork, font and license assets. Launch it with no default network, restart it, and verify first-run behavior with notification access off. Test an upgrade only on a throwaway profile using matching signing keys.
+Before distributing, install the exact APK on an empty test profile. Check cold launch and a restart with no default network. Test a matching-signer update and coexistence with `np.kharcha`. Compare the downloaded APK to the signed file and verify its checksum again. Record the commit, package, version, Android versions, test outcomes and remaining risks.
