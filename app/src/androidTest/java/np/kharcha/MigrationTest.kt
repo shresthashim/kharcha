@@ -31,4 +31,16 @@ class MigrationTest {
             close()
         }
     }
+
+    @Test fun v2UpgradeStartsWithNoSpendingLimits() {
+        val name = "limits-upgrade"
+        helper.createDatabase(name, 2).close()
+        helper.runMigrationsAndValidate(name, 3, true, budgetsMigration).apply {
+            query("SELECT COUNT(*) FROM budgets").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(0, it.getInt(0))
+            }
+            close()
+        }
+    }
 }

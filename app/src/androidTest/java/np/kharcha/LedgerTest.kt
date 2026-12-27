@@ -95,4 +95,18 @@ class LedgerTest {
         assertEquals(State.REVIEW, db.dao().entry(wallet.id)?.state)
         assertEquals(Kind.LOAD, db.dao().entry(wallet.id)?.kind)
     }
+
+    @Test fun learnedCategoriesAndBudgetLimitsAreLocal() = runBlocking {
+        ledger.record(row, "a", 1)
+        val first = ledger.observe().first().rows.single()
+        ledger.edit(first, first.copy(category = Category.FAMILY))
+        ledger.record(row.copy(reference = "DEMO-Z", merchant = "TEST  TEA"), "b", 2)
+        val budget = Budget(Budget.ALL, 8000)
+        ledger.saveBudget(budget)
+        val result = ledger.observe().first()
+        assertEquals(listOf(budget), result.budgets)
+        assertEquals(2, result.rows.count { it.category == Category.FAMILY })
+        ledger.removeBudget(budget)
+        assertTrue(ledger.observe().first().budgets.isEmpty())
+    }
 }

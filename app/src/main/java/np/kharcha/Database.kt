@@ -70,6 +70,12 @@ interface LedgerDao {
     @Query("SELECT * FROM entries ORDER BY time DESC, id DESC")
     fun observe(): Flow<List<Entry>>
 
+    @Query("SELECT * FROM budgets ORDER BY scope")
+    fun limits(): Flow<List<Budget>>
+
+    @Upsert suspend fun limit(row: Budget)
+    @Delete suspend fun forget(row: Budget)
+
     @Query("SELECT * FROM detections")
     fun lastSeen(): Flow<List<Stamp>>
 
@@ -106,8 +112,8 @@ interface LedgerDao {
 }
 
 @Database(
-    entities = [Entry::class, Receipt::class, Batch::class, Stamp::class, MerchantRule::class, Transfer::class],
-    version = 2,
+    entities = [Entry::class, Receipt::class, Batch::class, Stamp::class, MerchantRule::class, Transfer::class, Budget::class],
+    version = 3,
     exportSchema = true
 )
 abstract class LedgerDb : RoomDatabase() {
@@ -127,5 +133,11 @@ val transfersMigration = object : Migration(1, 2) {
             )"""
         )
         db.execSQL("CREATE UNIQUE INDEX index_transfers_incoming ON transfers(incoming)")
+    }
+}
+
+val budgetsMigration = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE budgets (scope TEXT NOT NULL PRIMARY KEY, `limit` INTEGER NOT NULL)")
     }
 }
