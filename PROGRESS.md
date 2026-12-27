@@ -21,3 +21,7 @@ Exported schema v2 and added a v1 migration test. Local debug build, lint, manif
 Detection PR #3 passed both Android 15 UI tests. Ledger PR #4 passed seven instrumentation tests, including SQLCipher reopening, missing keys, concurrent writes, duplicate treatment and replay after edits. Verified packaged permissions and inspected the narrow light and enlarged dark tracking screenshots. The next pass will shorten the Android labels and bring the synthetic host in line with activity insets.
 
 Local reporting uses schema v3 for monthly limits. All 23 JVM tests passed. Reporting covers confirmed activity in Kathmandu time, remembers explicit merchant corrections, and keeps cash and refunds separate. Device coverage still requires #1.
+
+## Dashboard and navigation
+
+The four tabs, setup, searchable timeline, details, tracking and current-month report compile. The local debug APK, instrumentation compilation, lint, 23 JVM tests, signature and manifest checks passed. A screen-only synthetic host supplies fixture screenshots. First launch and restart use the actual activity on a disposable emulator. CI results and follow-up visual review are pending.
