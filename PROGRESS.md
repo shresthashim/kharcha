@@ -35,3 +35,9 @@ Local debug build, lint, APK signature and permission audit, 27 JVM tests and An
 ## Periods and limits
 
 Analytics now supports today, this week, this month, last month, this year and custom inclusive ranges. Overall and category limits repeat monthly. Warnings appear in the app so budgeting needs no extra permissions. The debug build, lint, 27 unit tests, signature, manifest audit and instrumentation compilation passed. CI will exercise date selection and limit changes after edits and deletions.
+
+## Manual navigation, limits and privacy controls
+
+The first Android 15 entry run timed out despite a successful insert. Reproduced the error on a temporary Android 9 emulator. Moved UI completion onto the main thread and separated navigation from write errors. All 22 Android 9 tests passed, with all three entry flows repeated at 320 dp and 412 dp. The updated #8 checks passed on GitHub. The limit and period changes then passed all 24 Android 9 tests. Reviewed synthetic entry, selection, analytics and limit images.
+
+The lock and reset branch passed 31 unit tests, 27 Android 9 tests, lint, a debug build, signature and merged manifest checks. Reviewed synthetic privacy and locked screens. Tested authenticated-session expiration, fail-closed UI, recreation and confirmation with a test reset callback. A real biometric sensor and actual provider behavior still need hardware checks.

@@ -71,6 +71,7 @@ fun LedgerApp(
     status: Connection,
     options: Options,
     actions: LedgerActions,
+    privacy: PrivacyActions,
     changeTheme: (ThemeChoice) -> Unit
 ) {
     val controller = rememberNavController()
@@ -117,6 +118,7 @@ fun LedgerApp(
             composable("analytics") { Analytics(view) { navigate("budgets") } }
             composable("budgets") { Budgets(view, actions) }
             composable("settings") { SettingsPage(options, changeTheme, navigate) }
+            composable("privacy") { Privacy(options, access, privacy) }
             composable("tracking") {
                 Page {
                     Tracking(access, status)

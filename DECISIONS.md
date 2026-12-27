@@ -10,3 +10,7 @@
 - Encrypt all finance tables together using SQLCipher. This preserves Room queries and foreign keys and protects metadata as well as amounts. The app keeps no plaintext fallback.
 - Use Gregorian dates in Asia/Kathmandu, Sunday-start weeks and complete previous calendar months. Compare month-to-date against the explicitly labelled previous month. The daily average uses all elapsed calendar days in the interval. Display an unusual day only when it is at least three times the mean of six or more other positive-spending days.
 - Monthly budgets are optional recurring caps. A refund reduces net spend in the category and month where the refund is recorded. The app reports a local warning when spending exceeds a cap. No notification-posting permission is needed.
+
+## App lock
+
+Use strong biometrics and, from Android 11, the device credential fallback supported with this authenticator combination. The opt-in lock protects the interface independently of ledger key management. Requiring user presence for every database write would prevent offline capture while the app is closed. Reject unusable lock preferences and withhold the ledger if settings cannot be read. Never serialize an unlocked session.

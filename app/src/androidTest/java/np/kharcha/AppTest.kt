@@ -18,6 +18,7 @@ import org.junit.Test
 private val testDay = LocalDate.of(2026, 5, 23)
 private val access = Access(true, Source.providers.toSet(), false)
 private val connected = Connection(connected = true)
+internal val testPrivacy = PrivacyActions({ false }, {}, {}, {}, {})
 private val testActions = LedgerActions({ 0L }, { _, _, _ -> }, { }, { }, { })
 
 internal fun demo(): Dashboard {
@@ -47,7 +48,7 @@ class AppTest {
         val view = demo()
         ui.setContent {
             KharchaTheme(theme.value == ThemeChoice.DARK) {
-                LedgerApp(view, access, connected, Options(true, theme.value), testActions) { theme.value = it }
+                LedgerApp(view, access, connected, Options(true, theme.value), testActions, testPrivacy) { theme.value = it }
             }
         }
         ui.onNodeWithText("Spent this month").assertIsDisplayed()
@@ -110,7 +111,7 @@ class AppTest {
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
                 KharchaTheme(false) {
-                    LedgerApp(empty, access.copy(granted = false), Connection(), Options(true), testActions) {}
+                    LedgerApp(empty, access.copy(granted = false), Connection(), Options(true), testActions, testPrivacy) {}
                 }
             }
         }
@@ -130,5 +131,16 @@ class LaunchTest {
         ui.waitUntil(15_000) { ui.onAllNodesWithText("Your ledger is empty").fetchSemanticsNodes().isNotEmpty() }
         ui.activityRule.scenario.recreate()
         ui.waitUntil(10_000) { ui.onAllNodesWithText("Your ledger is empty").fetchSemanticsNodes().isNotEmpty() }
+        val options = Preferences(ui.activity.applicationContext)
+        try {
+            kotlinx.coroutines.runBlocking { options.lock(LockDelay.IMMEDIATE) }
+            ui.waitUntil(5000) { ui.onAllNodesWithText("Kharcha is locked").fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithText("Your ledger is empty").assertDoesNotExist()
+            ui.activityRule.scenario.recreate()
+            ui.waitUntil(5000) { ui.onAllNodesWithText("Kharcha is locked").fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithText("Transactions").assertDoesNotExist()
+        } finally {
+            kotlinx.coroutines.runBlocking { options.lock(LockDelay.OFF) }
+        }
     }
 }
