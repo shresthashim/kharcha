@@ -19,6 +19,8 @@ import javax.inject.Inject
 class MainActivity : FragmentActivity() {
     @Inject lateinit var capture: Capture
 
+    @Inject lateinit var ledger: Ledger
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -28,8 +30,14 @@ class MainActivity : FragmentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(edge)) {
                         val status by capture.connection.collectAsStateWithLifecycle()
-                        Tracking(rememberAccess(), status)
-                        Caption("Prototype • Only detection times from this session are shown")
+                        val data by androidx.compose.runtime.remember { ledger.observe() }
+                            .collectAsStateWithLifecycle(LedgerState(loading = true))
+                        Tracking(rememberAccess(), status.copy(lastSeen = data.lastSeen))
+                        if (data.failed) Caption("Encrypted ledger unavailable")
+                        if (!data.loading && !data.failed) {
+                            Fact("Recorded entries", data.rows.size.toString())
+                            Fact("Awaiting review", data.rows.count { it.state == State.REVIEW }.toString())
+                        }
                     }
                 }
             }

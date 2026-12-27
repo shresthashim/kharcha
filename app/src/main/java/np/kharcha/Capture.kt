@@ -53,7 +53,7 @@ fun Context.inspectAccess(): Access {
 }
 
 @Singleton
-class Capture @Inject constructor() {
+class Capture @Inject constructor(private val ledger: Ledger) {
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val status = MutableStateFlow(Connection())
@@ -81,6 +81,7 @@ class Capture @Inject constructor() {
                     if (!Parser.safePreview(short.toString())) return@readApproved null
                     if (title.toString() == body.toString()) body.toString() else "$title $body"
                 } ?: return@launch
+                ledger.record(row, sbn.key, sbn.postTime)
                 status.update {
                     val latest = maxOf(row.time, it.lastSeen[row.source] ?: 0L)
                     it.copy(lastSeen = it.lastSeen + (row.source to latest), captureFailed = false)

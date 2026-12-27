@@ -11,3 +11,9 @@ The [eSewa listing](https://play.google.com/store/apps/details?id=com.f1soft.ese
 Android binds the [listener](https://developer.android.com/reference/android/service/notification/NotificationListenerService). Both callbacks pass through Capture.receive, which rejects every other package before inspecting content and ignores other profiles. A process-level coroutine scope decouples parsing from the binder lifecycle. The connection callback retries still-active entries after service restart. On disconnection a rebind is requested only while access is granted.
 
 Parse a bounded title and body, screen the short preview separately, normalize whitespace and Devanagari digits, then distinguish explicit balance and fee labels from the principal. Unsupported or unsafe inputs produce no record. Review is a proposed interpretation, never a confirmed amount. Use Android post time as the observation timestamp. Provider posting delays can shift reporting dates.
+
+## Persistence
+
+Capture writes through Ledger, which opens the singleton Room instance on an IO dispatcher. One Room transaction owns both the unique receipt index and the financial entries, including separate charges and the latest successful post timestamp. Delete sets the receipt foreign key to null so active recovery cannot recreate the removed entry. A full data reset also removes receipts and category rules.
+
+In the absence of a stable reference, a second same-source, same-direction, same-amount observation within 90 seconds with a compatible merchant enters review. Two different references or two different merchants remain separate. Ambiguous matches are intentionally visible. User edits compare the prior row to current storage inside the transaction before updating, protecting corrections from stale writers.

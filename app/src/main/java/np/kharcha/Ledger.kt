@@ -1,0 +1,114 @@
+package np.kharcha
+
+import androidx.room.withTransaction
+import java.security.MessageDigest
+import java.util.Base64
+import javax.inject.Inject
+import javax.inject.Provider
+import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.withContext
+
+internal fun digest(vararg fields: Any): String {
+    val sha = MessageDigest.getInstance("SHA-256")
+    for (field in fields) {
+        val value = field.toString().toByteArray()
+        sha.update(value.size.toString().toByteArray())
+        sha.update(':'.code.toByte())
+        sha.update(value)
+    }
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(sha.digest())
+}
+
+internal fun Detection.receipts(event: String): List<String> = buildList {
+    val leg = if (kind == Kind.FEE) "fee" else if (kind.incoming) "credit" else "debit"
+    add(digest("event", source, event, leg))
+    if (reference.isNotBlank()) add(digest("reference", source, reference.uppercase(), leg))
+}
+
+internal fun Detection.mayRepeat(prior: Entry): Boolean {
+    if (prior.source != source || prior.value != value || prior.kind.incoming != kind.incoming) return false
+    if ((kind == Kind.FEE) != (prior.kind == Kind.FEE)) return false
+    if (reference.isNotBlank() && prior.reference.isNotBlank()) return false
+    return merchant.isBlank() || prior.merchant.isBlank() || merchant.equals(prior.merchant, true)
+}
+
+data class LedgerState(
+    val rows: List<Entry> = emptyList(),
+    val lastSeen: Map<Source, Long> = emptyMap(),
+    val loading: Boolean = false,
+    val failed: Boolean = false
+)
+
+@Singleton
+class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
+    private val db get() = provider.get()
+
+    fun observe(): Flow<LedgerState> = flow {
+        val dao = db.dao()
+        emitAll(combine(dao.observe(), dao.lastSeen()) { rows, stamps ->
+            LedgerState(rows, stamps.associate { it.source to it.time })
+        })
+    }.flowOn(Dispatchers.IO).catch { emit(LedgerState(failed = true)) }
+
+    internal suspend fun <R> write(block: suspend LedgerDao.() -> R): R = withContext(Dispatchers.IO) {
+        val database = db
+        database.withTransaction { database.dao().block() }
+    }
+
+    suspend fun record(row: Detection, notificationKey: String, postedAt: Long): Int = write {
+        val event = digest("notification", notificationKey, postedAt)
+        var added = addOnce(row, event)
+        row.fee?.let { fee ->
+            val charge = row.copy(kind = Kind.FEE, value = fee, fee = null, balance = null)
+            added += addOnce(charge, event)
+        }
+        if (row.time > (detected(row.source) ?: 0L)) stamp(Stamp(row.source, row.time))
+        added
+    }
+
+    internal suspend fun LedgerDao.addOnce(row: Detection, event: String, batch: Long? = null): Int {
+        val keys = row.receipts(event)
+        val matches = receipts(keys)
+        if (matches.isNotEmpty()) {
+            val id = matches.first().entryId
+            val unseen = keys - matches.map { it.digest }.toSet()
+            if (unseen.isNotEmpty()) remember(unseen.map { Receipt(it, id) })
+            // An expanded update may supply details missing in the first delivery.
+            val current = id?.let { entry(it) }
+            if (current != null && !current.corrected && current.value == row.value) {
+                val enriched = current.copy(
+                    merchant = current.merchant.ifBlank { row.merchant },
+                    reference = current.reference.ifBlank { row.reference },
+                    balance = current.balance ?: row.balance
+                )
+                if (current != enriched) update(enriched)
+            }
+            return 0
+        }
+        val near = near(row.source, row.value, row.time - 90_000, row.time + 90_000)
+        val possibleDuplicate = near.any(row::mayRepeat)
+        val entry = Entry(
+            source = row.source, time = row.time, value = row.value, kind = row.kind,
+            state = if (possibleDuplicate) State.REVIEW else row.state,
+            merchant = row.merchant, reference = row.reference, balance = row.balance,
+            category = if (row.kind == Kind.FEE) Category.CHARGES else Category.UNKNOWN,
+            batchId = batch, possibleDuplicate = possibleDuplicate
+        )
+        val id = insert(entry)
+        remember(keys.map { Receipt(it, id) })
+        return 1
+    }
+
+    suspend fun edit(original: Entry, updated: Entry) = write {
+        require(original.id == updated.id && original == entry(original.id))
+        require(updated.source == original.source && updated.batchId == original.batchId)
+        update(updated.copy(corrected = true, possibleDuplicate = false))
+    }
+
+    suspend fun delete(original: Entry) = write {
+        require(original == entry(original.id))
+        remove(original)
+    }
+}

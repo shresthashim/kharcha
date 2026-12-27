@@ -4,3 +4,7 @@
 - Use JDK 21 with Java 17 bytecode, Gradle 8.13, AGP 8.13.2 and API 36. See [Android build compatibility](https://developer.android.com/build/releases/about-agp). Pin the distribution digest.
 - No polling or scheduled maintenance yet. Android binds the listener and active recovery belongs in its connection callback. Adding WorkManager for idle polling would bring additional manifest permissions without restoring dismissed notifications.
 - Keep feature branches stacked until the owner approves merges. Review and merge from the foundation upward.
+
+- Model fixed sources and categories as Room enum columns. The allowlist and category options are part of the application and have no user-editable identity, so separate mutable lookup tables would duplicate those definitions. Renaming persisted enum constants requires migration.
+- Give each provider event and reference a SHA-256 receipt scoped to its provider and cash-flow direction. Fees get a separate identity. A short reference-free collision stays visible for review. Database keys are independent of edited fields.
+- Encrypt all finance tables together using SQLCipher. This preserves Room queries and foreign keys and protects metadata as well as amounts. The app keeps no plaintext fallback.
