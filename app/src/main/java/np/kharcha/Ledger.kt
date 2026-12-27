@@ -61,7 +61,10 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
         val event = digest("notification", notificationKey, postedAt)
         var added = addOnce(row, event)
         row.fee?.let { fee ->
-            val charge = row.copy(kind = Kind.FEE, value = fee, fee = null, balance = null)
+            val charge = row.copy(
+                kind = Kind.FEE, value = fee, fee = null, balance = null,
+                state = if (row.kind in setOf(Kind.FUND, Kind.REMIT)) State.CONFIRMED else row.state
+            )
             added += addOnce(charge, event)
         }
         if (row.time > (detected(row.source) ?: 0L)) stamp(Stamp(row.source, row.time))
@@ -83,7 +86,10 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
                     reference = current.reference.ifBlank { row.reference },
                     balance = current.balance ?: row.balance
                 )
-                if (current != enriched) update(enriched)
+                if (current != enriched) {
+                    update(enriched)
+                    reconcile(enriched)
+                }
             }
             return 0
         }
@@ -98,17 +104,49 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
         )
         val id = insert(entry)
         remember(keys.map { Receipt(it, id) })
+        reconcile(entry.copy(id = id))
         return 1
+    }
+
+    private suspend fun LedgerDao.reconcile(row: Entry) {
+        if (row.kind in setOf(Kind.MOVE_OUT, Kind.MOVE_IN, Kind.FEE, Kind.CASH, Kind.REFUND)) return
+        val opposite = if (row.source == Source.BANK) Source.WALLET else Source.BANK
+        val choices = near(opposite, row.value, row.time - 600_000, row.time + 600_000)
+        val other = transferPartner(row, choices) ?: return
+        // Require an unambiguous match from both directions.
+        val reverse = near(row.source, other.value, other.time - 600_000, other.time + 600_000)
+        if (transferPartner(other, reverse)?.id != row.id) return
+        val debit = if (row.kind.incoming) other else row
+        val credit = if (row.kind.incoming) row else other
+        pair(Transfer(debit.id, credit.id, debit.kind, credit.kind))
+        update(debit.copy(kind = Kind.MOVE_OUT, state = State.CONFIRMED))
+        update(credit.copy(kind = Kind.MOVE_IN, state = State.CONFIRMED))
+    }
+
+    private suspend fun LedgerDao.detach(row: Entry) {
+        val match = link(row.id) ?: return
+        val wasDebit = match.outgoing == row.id
+        val partner = checkNotNull(entry(if (wasDebit) match.incoming else match.outgoing))
+        unpair(match)
+        update(partner.copy(
+            kind = if (wasDebit) match.creditKind else match.debitKind,
+            state = State.REVIEW,
+            corrected = true
+        ))
     }
 
     suspend fun edit(original: Entry, updated: Entry) = write {
         require(original.id == updated.id && original == entry(original.id))
         require(updated.source == original.source && updated.batchId == original.batchId)
+        if (updated.kind != original.kind || updated.value != original.value ||
+            updated.state != original.state || updated.time != original.time
+        ) detach(original)
         update(updated.copy(corrected = true, possibleDuplicate = false))
     }
 
     suspend fun delete(original: Entry) = write {
         require(original == entry(original.id))
+        detach(original)
         remove(original)
     }
 }
