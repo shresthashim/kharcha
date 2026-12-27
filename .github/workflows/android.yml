@@ -24,6 +24,7 @@ jobs:
           git -c core.whitespace=blank-at-eol,space-before-tab diff --check $(git hash-object -t tree /dev/null) HEAD -- '*.kt' '*.kts' '*.xml' '*.yml'
           if git grep -n $'\t' -- '*.kt' '*.kts'; then exit 1; fi
       - run: ./gradlew assembleDebug testDebugUnitTest lintDebug
+      - run: python3 scripts/audit_manifest.py
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         with:
@@ -42,7 +43,7 @@ jobs:
           api-level: 35
           arch: x86_64
           disable-animations: true
-          script: ./gradlew connectedDebugAndroidTest
+          script: bash scripts/emulator_checks.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
