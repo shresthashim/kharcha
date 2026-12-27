@@ -1,1 +1,9 @@
-<resources><string name="app_name">Kharcha</string></resources>
+<resources>
+    <string name="app_name">Kharcha</string>
+    <string name="tracking">Tracking health</string>
+    <string name="grant_access">Open notification access</string>
+    <string name="manage_access">Manage notification access</string>
+    <string name="manual_access">In Android Settings, find Notification access and select Kharcha.</string>
+    <string name="access_scope">Android grants access to notifications from all apps. Kharcha checks the source first and reads only eSewa and NIC ASIA MoBank on this profile.</string>
+    <string name="coverage">A connection does not guarantee coverage. After reconnecting, Kharcha can only recover notifications still active in Android. Check your statements for gaps.</string>
+</resources>
