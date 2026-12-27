@@ -55,9 +55,13 @@ fun EditEntry(entry: Entry?, actions: LedgerActions, finish: () -> Unit) {
         })
         if (original.manual) {
             Caption("Manual entry · Nepal time")
+            val chips = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!kind.incoming, { kind = Kind.PAYMENT }, { Text("Expense") }, shape = controlShape)
-                FilterChip(kind.incoming, { kind = Kind.INCOME }, { Text("Income") }, shape = controlShape)
+                FilterChip(!kind.incoming, { kind = Kind.PAYMENT }, { Text("Expense") }, shape = controlShape, colors = chips)
+                FilterChip(kind.incoming, { kind = Kind.INCOME }, { Text("Income") }, shape = controlShape, colors = chips)
             }
             Choice("Source", source, Source.entries, { it.label }) { source = it }
         } else Caption(original.source.label + " · Nepal time")
@@ -89,11 +93,10 @@ fun EditEntry(entry: Entry?, actions: LedgerActions, finish: () -> Unit) {
             else -> "Save and confirm"
         }
         Primary(label, valid && !save.busy) {
-            if (value != null && at != null) save.run {
+            if (value != null && at != null) save.run(finish) {
                 val updated = original.copy(source = source, value = value, time = at, kind = kind, state = State.CONFIRMED,
                     merchant = merchant.trim(), category = category, note = note.trim())
                 if (creating) actions.add(updated) else actions.edit(original, updated, learn)
-                finish()
             }
         }
         Link("Cancel", finish)
@@ -109,10 +112,7 @@ fun EntryActions(entry: Entry, actions: LedgerActions, edit: () -> Unit, close: 
         "Delete", { delete = false }
     ) {
         delete = false
-        save.run {
-            actions.delete(entry)
-            close()
-        }
+        save.run(close) { actions.delete(entry) }
     }
     if (entry.possibleDuplicate) Caption("This looks similar to another payment. Check both before confirming.")
     if (entry.state == State.REVIEW) Caption("This entry is awaiting confirmation and does not affect totals.")

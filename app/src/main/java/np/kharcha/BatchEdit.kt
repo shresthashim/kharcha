@@ -58,10 +58,7 @@ fun BatchEdit(rows: List<Entry>, actions: LedgerActions, finish: () -> Unit) {
         "Apply changes", { confirm = false }
     ) {
         confirm = false
-        save.run {
-            actions.editMany(rows, updated, learn && changes.category != null)
-            finish()
-        }
+        save.run(finish) { actions.editMany(rows, updated, learn && changes.category != null) }
     }
     Page {
         Title("Edit ${rows.size} entries")

@@ -72,10 +72,7 @@ fun History(
             else "Only the $count selected records will be removed."
         Confirm(question, "$details This cannot be undone.", "Delete", { deleting = false }) {
             deleting = false
-            save.run {
-                actions.deleteMany(chosen)
-                clear()
-            }
+            save.run(::clear) { actions.deleteMany(chosen) }
         }
     }
     Column(Modifier.fillMaxSize()) {

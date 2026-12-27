@@ -20,6 +20,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 fun decimal(value: Long) = BigDecimal.valueOf(value, 2).toPlainString()
@@ -77,20 +78,24 @@ class SaveState(private val scope: CoroutineScope) {
         private set
     var failed by mutableStateOf(false)
         private set
-    fun run(work: suspend () -> Unit) {
+    fun run(onSaved: () -> Unit = {}, work: suspend () -> Unit) {
         if (busy) return
         busy = true
         failed = false
-        scope.launch {
+        // A database write can complete on a test or worker dispatcher. Navigation needs Android's main thread.
+        scope.launch(Dispatchers.Main.immediate) {
             try {
                 work()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 failed = true
+                return@launch
             } finally {
                 busy = false
             }
+            // A committed write must never be reported as a failed save if the screen changes.
+            onSaved()
         }
     }
 }
