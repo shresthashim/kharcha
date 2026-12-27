@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512" role="img" aria-labelledby="title desc">
-  <title id="title">Kharcha</title>
-  <desc id="desc">A folded wallet forms a Himalayan ridge below a golden sun.</desc>
-  <rect width="108" height="108" rx="26" fill="#00604C"/>
-  <g id="mark">
-    <path fill="#FFD47E" d="M83 31 A7 7 0 1 1 69 31 A7 7 0 1 1 83 31 Z"/>
-    <path fill="#80E5B6" d="M18 56 L35 34 Q38 30 41 34 L55 51 L53 60 L18 65 Z"/>
-    <path fill="#F5FFF8" d="M18 58 Q18 50 27 50 H33 L53 23 Q56 19 59 23 L78 48 H82 Q90 48 90 56 V57 H74 A10 10 0 0 0 74 77 H89 Q87 85 78 85 H30 Q18 85 18 73 Z"/>
-    <path fill="#00604C" d="M42 50 L56 31 L69 48 L56 42 Z"/>
-    <path fill="#FFD47E" d="M78 67 A4 4 0 1 1 70 67 A4 4 0 1 1 78 67 Z"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" aria-labelledby="title desc" role="img" viewBox="0 0 108 108"><title id="title">Kharcha</title><desc id="desc">A folded wallet forms a Himalayan ridge below a golden sun.</desc><rect width="108" height="108" fill="#00604C" rx="26"/><g id="mark"><path fill="#FFD47E" d="M83 31 A7 7 0 1 1 69 31 A7 7 0 1 1 83 31 Z"/><path fill="#80E5B6" d="M18 56 L35 34 Q38 30 41 34 L55 51 L53 60 L18 65 Z"/><path fill="#F5FFF8" d="M18 58 Q18 50 27 50 H33 L53 23 Q56 19 59 23 L78 48 H82 Q90 48 90 56 V57 H74 A10 10 0 0 0 74 77 H89 Q87 85 78 85 H30 Q18 85 18 73 Z"/><path fill="#00604C" d="M42 50 L56 31 L69 48 L56 42 Z"/><path fill="#FFD47E" d="M78 67 A4 4 0 1 1 70 67 A4 4 0 1 1 78 67 Z"/></g></svg>
