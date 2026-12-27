@@ -31,6 +31,7 @@ enum class Kind(val label: String, val incoming: Boolean = false) {
     WALLET_TRANSFER("Wallet transfer"), INCOME("Incoming payment", true),
     LOAD("Wallet top-up", true), FUND("Wallet funding"), REFUND("Refund", true),
     CASH("Cash withdrawal"), FEE("Financial charge"),
+    REMIT("Wallet to bank"), SETTLE("Bank deposit from wallet", true),
     MOVE_IN("Internal transfer in", true), MOVE_OUT("Internal transfer out")
 }
 

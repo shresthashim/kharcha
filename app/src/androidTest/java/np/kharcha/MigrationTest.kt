@@ -1,0 +1,34 @@
+package np.kharcha
+
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+class MigrationTest {
+    @get:Rule val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), LedgerDb::class.java)
+
+    @Test fun v1LedgerRetainsRecordsAndReceipts() {
+        val name = "migration-test"
+        helper.createDatabase(name, 1).apply {
+            execSQL("""
+                INSERT INTO entries VALUES
+                (1, 'BANK', 100, 8000, 'PAYMENT', 'CONFIRMED', 'Example', '', NULL, 'UNKNOWN', '', NULL, 0, 0)
+            """)
+            execSQL("INSERT INTO receipts VALUES ('demo', 1)")
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 2, true, transfersMigration).apply {
+            query("SELECT value FROM entries JOIN receipts ON entries.id = receipts.entryId").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(8000L, it.getLong(0))
+            }
+            query("SELECT COUNT(*) FROM transfers").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(0, it.getInt(0))
+            }
+            close()
+        }
+    }
+}

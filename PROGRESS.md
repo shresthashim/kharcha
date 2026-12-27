@@ -11,3 +11,7 @@ Both foundation checks passed after the workflow fix. Confirmed official Play pa
 ## Encrypted ledger
 
 Exported Room schema v1. Local debug packaging, manifest inspection, instrumentation compilation, lint and 12 unit tests passed. Runtime encryption, callback persistence and concurrent delivery tests are queued for the Android emulator. A reference-free near collision enters review without changing confirmed totals.
+
+## Transfer reconciliation
+
+Exported schema v2 and added a v1 migration test. Local debug build, lint, manifest audit, instrumentation compilation and 17 unit tests passed. The synthetic NPR 5,000 top-up plus NPR 1,200 payment reports only NPR 1,200 spent. The first two emulator tracking tests passed, but the screenshot export step failed. A corrected collection path is being verified.

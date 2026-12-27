@@ -12,6 +12,7 @@ internal interface ProviderParser {
 private object WalletParser : ProviderParser {
     override fun classify(text: String, incoming: Boolean) = when {
         incoming && Regex("""\b(load(?:ed)?|top[ -]?up|nic asia)\b|लोड""").containsMatchIn(text) -> Kind.LOAD
+        !incoming && "nic asia" in text && ("own" in text || "self" in text) -> Kind.REMIT
         !incoming && "qr" in text -> Kind.QR
         !incoming && ("transfer" in text || "sent" in text) -> Kind.WALLET_TRANSFER
         incoming -> Kind.INCOME
@@ -21,6 +22,7 @@ private object WalletParser : ProviderParser {
 
 private object BankParser : ProviderParser {
     override fun classify(text: String, incoming: Boolean) = when {
+        incoming && "esewa" in text && ("own" in text || "self" in text) -> Kind.SETTLE
         incoming -> Kind.INCOME
         "esewa" in text && Regex("""load|top[ -]?up|wallet|लोड""").containsMatchIn(text) -> Kind.FUND
         "atm" in text || "withdraw" in text -> Kind.CASH
@@ -87,7 +89,7 @@ object Parser {
             "charged" in text && !incoming && fee == null -> Kind.FEE
             else -> provider.classify(text, incoming || (load && !outgoing))
         }
-        val uncertain = incoming == outgoing || kind in setOf(Kind.LOAD, Kind.FUND) ||
+        val uncertain = incoming == outgoing || kind in setOf(Kind.LOAD, Kind.FUND, Kind.REMIT, Kind.SETTLE) ||
             (refund && outgoing)
         return Detection(
             source, time, value ?: fee?.takeIf { kind == Kind.FEE } ?: return null, kind,

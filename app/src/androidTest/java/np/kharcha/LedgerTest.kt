@@ -75,4 +75,24 @@ class LedgerTest {
         assertEquals(2, entries.count { it.state == State.CONFIRMED })
         assertTrue(entries.single { it.state == State.REVIEW }.possibleDuplicate)
     }
+
+    @Test fun pairedWalletFundingKeepsFeeAndRestoresPartnerAfterDeletion() = runBlocking {
+        val debit = Parser.parse(Source.BANK, 1000, "Debited NPR 5000 for eSewa wallet load. Fee NPR 5")!!
+        val credit = Parser.parse(Source.WALLET, 2000, "Wallet loaded with NPR 5000 from NIC ASIA")!!
+        val paid = Parser.parse(Source.WALLET, 3000, "Paid Rs. 1200 to Demo Cafe")!!
+        ledger.record(credit, "b", 2000)
+        ledger.record(debit, "a", 1000)
+        ledger.record(paid, "c", 3000)
+        val entries = ledger.observe().first().rows
+        assertEquals(4, entries.size)
+        assertEquals(120500L, entries.totals().spent)
+        assertEquals(0L, entries.totals().income)
+        val bank = entries.single { it.kind == Kind.MOVE_OUT }
+        val wallet = entries.single { it.kind == Kind.MOVE_IN }
+        assertEquals(wallet.id, db.dao().link(bank.id)?.incoming)
+        ledger.delete(bank)
+        assertNull(db.dao().link(wallet.id))
+        assertEquals(State.REVIEW, db.dao().entry(wallet.id)?.state)
+        assertEquals(Kind.LOAD, db.dao().entry(wallet.id)?.kind)
+    }
 }

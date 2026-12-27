@@ -1,6 +1,8 @@
 package np.kharcha
 
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 enum class Category(val label: String) {
@@ -89,6 +91,11 @@ interface LedgerDao {
     @Query("SELECT time FROM detections WHERE source = :source")
     suspend fun detected(source: Source): Long?
 
+    @Query("SELECT * FROM transfers WHERE outgoing = :id OR incoming = :id")
+    suspend fun link(id: Long): Transfer?
+
+    @Insert suspend fun pair(link: Transfer)
+    @Delete suspend fun unpair(link: Transfer)
     @Insert suspend fun insert(row: Entry): Long
     @Insert suspend fun insert(batch: Batch): Long
     @Insert suspend fun remember(keys: List<Receipt>)
@@ -99,10 +106,26 @@ interface LedgerDao {
 }
 
 @Database(
-    entities = [Entry::class, Receipt::class, Batch::class, Stamp::class, MerchantRule::class],
-    version = 1,
+    entities = [Entry::class, Receipt::class, Batch::class, Stamp::class, MerchantRule::class, Transfer::class],
+    version = 2,
     exportSchema = true
 )
 abstract class LedgerDb : RoomDatabase() {
     abstract fun dao(): LedgerDao
+}
+
+val transfersMigration = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE transfers (
+                outgoing INTEGER NOT NULL PRIMARY KEY,
+                incoming INTEGER NOT NULL,
+                debitKind TEXT NOT NULL,
+                creditKind TEXT NOT NULL,
+                FOREIGN KEY(outgoing) REFERENCES entries(id) ON DELETE CASCADE,
+                FOREIGN KEY(incoming) REFERENCES entries(id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL("CREATE UNIQUE INDEX index_transfers_incoming ON transfers(incoming)")
+    }
 }
