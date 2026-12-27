@@ -57,3 +57,11 @@ Repeated 11 navigation, editing and visual checks at 320 dp with the final artwo
 Added the neutral CSV format in STATEMENTS.md. Previews compare current records and earlier rows in the file. The transaction rechecks the full preview on confirmation and rejects conflicting reference and record IDs. Export markers prevent undoing edits or deletions when a CSV is reimported. Cash imports stay outside provider detection health and transfer pairing.
 
 All 36 JVM tests and 35 Android 9 tests passed with synthetic records. Built both debug APKs, passed lint, verified the signature and checked the packaged manifest. The picker and reporting interface follow in a separate branch. Excel and provider-specific statement layouts remain unverified.
+
+## Android files and PDF reports
+
+CI passed the PR #11 design checks on Android 15 with 30 tests and PR #12 statement checks with 35. Verified the provider artwork and dark dashboard in the CI fixtures.
+
+Added Import and export under Settings. The local picker defers work until the authenticated ledger is visible. Reviewed the synthetic statement preview and dark export page at 320 and 412 dp. Rendered and extracted a sample A4 report with all 13 categories. The first version of the bundled variable type was too light in Android 9 PDF output. Kept the app and source marks with a platform print face.
+
+The document branch passed 36 JVM tests, 39 Android 9 tests and 15 repeated Android checks at 320 dp. The signed debug build, manifest audit and lint passed with 17 version warnings. Tests simulate a picker result, controlled file streams and lock transition. Real manufacturer file pickers remain unverified.

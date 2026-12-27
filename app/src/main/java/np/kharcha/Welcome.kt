@@ -65,6 +65,9 @@ fun SettingsPage(options: Options, changeTheme: (ThemeChoice) -> Unit, navigate:
             HorizontalDivider(Modifier.padding(start = 50.dp))
             Shortcut(R.drawable.ic_target, "Monthly limits", "Overall spending and categories") { navigate("budgets") }
             HorizontalDivider(Modifier.padding(start = 50.dp))
+            Shortcut(R.drawable.ic_file_down, stringResource(R.string.documents),
+                stringResource(R.string.documents_summary)) { navigate("documents") }
+            HorizontalDivider(Modifier.padding(start = 50.dp))
             Shortcut(R.drawable.ic_shield_check, "Privacy and security", "App lock and local data") { navigate("privacy") }
         }
         Section("Appearance")

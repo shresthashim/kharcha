@@ -14,3 +14,5 @@
 ## App lock
 
 Use strong biometrics and, from Android 11, the device credential fallback supported with this authenticator combination. The opt-in lock protects the interface independently of ledger key management. Requiring user presence for every database write would prevent offline capture while the app is closed. Reject unusable lock preferences and withhold the ledger if settings cannot be read. Never serialize an unlocked session.
+
+- Use a documented UTF-8 CSV rather than guessing provider-specific layouts. Revalidate at commit time to avoid stale imports. Restrict file selection to Android local document providers and warn before writing unencrypted output. Use one A4 page for an aggregate report without merchant data. See [STATEMENTS.md](STATEMENTS.md).

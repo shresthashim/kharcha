@@ -1,0 +1,39 @@
+<resources>
+    <string name="documents">Import and export</string>
+    <string name="documents_summary">CSV statements and PDF reports</string>
+    <string name="statement_import">Import a statement</string>
+    <string name="choose_csv">Choose CSV file</string>
+    <string name="preview_hint">Preview entries before adding them</string>
+    <string name="show_format">Which format can I use?</string>
+    <string name="hide_format">Hide CSV format</string>
+    <string name="csv_format">Use UTF-8 CSV with Nepal dates and times. Include the five columns below. Use PAYMENT for spending and INCOME for receipts. Supported sources are Cash, eSewa and NIC ASIA. Limit each file to 2 MiB and 5,000 entries.</string>
+    <string name="csv_example" translatable="false">date,time,source,type,amount_npr\n2025-01-10,16:10,Cash,PAYMENT,60</string>
+    <string name="export">Export a copy</string>
+    <string name="export_warning">Exported files are unencrypted and stay on your device after you erase Kharcha. Save them in a private folder.</string>
+    <string name="no_exports">Add an entry to export a CSV or PDF.</string>
+    <string name="save_csv">Save transactions as CSV</string>
+    <plurals name="export_count">
+        <item quantity="one">%1$d entry, including notes</item>
+        <item quantity="other">All %1$d entries, including notes</item>
+    </plurals>
+    <string name="spending_pdf">Spending report</string>
+    <string name="pdf_scope">Confirmed entries by source and category. Uses Nepal time and omits personal notes.</string>
+    <string name="from_date">From</string>
+    <string name="to_date">To</string>
+    <string name="report_invalid_dates">Choose a start and end date through today.</string>
+    <string name="no_confirmed">No confirmed entries in these dates.</string>
+    <string name="save_pdf">Save report as PDF</string>
+    <string name="preview_statement">Statement preview</string>
+    <string name="new_entries">New entries</string>
+    <string name="skipped_matches">Matches to skip</string>
+    <string name="review_hint">Check the amounts and sources. Kharcha skips known payments and sends possible repeats to Review.</string>
+    <string name="skipped">Already listed · Will skip</string>
+    <string name="excluded">Excluded</string>
+    <string name="in_review">Needs review</string>
+    <plurals name="import_count">
+        <item quantity="one">Import %1$d entry</item>
+        <item quantity="other">Import %1$d entries</item>
+    </plurals>
+    <string name="done">Done</string>
+    <string name="back_to_files">Back to files</string>
+</resources>

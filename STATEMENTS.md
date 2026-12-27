@@ -42,3 +42,15 @@ The app checks the preview again inside the database transaction. If the set of 
 ## Export scope
 
 CSV includes entries and their current edits, including notes, exclusions and review status. The app protects formula-like text when exporting to spreadsheets. Keep record IDs intact to avoid duplicating rows in the exporting ledger. Files omit raw notifications, balances, learned rules, transfer links, detection health, budgets, preferences and device keys. Importing into a fresh ledger cannot restore all app state. Treat every exported document as sensitive.
+
+## Using the Android file picker
+
+1. Open **Settings → Import and export → Choose CSV file**. Select a CSV in Downloads or a local folder. The picker is restricted to Android's built-in on-device document providers.
+2. Review the counts, payment sources, amounts, categories and notes. Scroll through every line. Go back or cancel to discard the preview. Confirm **Import** to add the new records together.
+3. Check **Transactions** and **Review**. Some records with similar time and amount or possible internal transfers need confirmation. A repeated import skips known identities.
+
+For a full CSV choose **Save transactions as CSV** and a private local folder. The export contains every current entry. Split large exports by record with the same header before importing again if they exceed the import limits.
+
+For a printable summary choose a start and end date under **Spending report**, then **Save report as PDF**. Dates include both endpoints. The report covers confirmed records, spending by payment source and category, refunds, income and recorded cash withdrawals. Both formats are unencrypted. Neither file is removed by erasing the app.
+
+If the app locks during file selection, unlock to continue. If Android ends the process before the operation completes, discard any incomplete output and choose the file again. Use Android's file manager to remove exports you no longer need.

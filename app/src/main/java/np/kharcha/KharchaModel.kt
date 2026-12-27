@@ -1,6 +1,8 @@
 package np.kharcha
 
+import android.content.Context
 import android.os.SystemClock
+import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -21,6 +23,7 @@ data class Dashboard(val data: LedgerState, val summary: Overview)
 class KharchaModel @Inject constructor(
     private val ledger: Ledger,
     private val preferences: Preferences,
+    @ApplicationContext context: Context,
     capture: Capture
 ) : ViewModel() {
     private val visible = SharingStarted.WhileSubscribed(5_000)
@@ -30,6 +33,7 @@ class KharchaModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val connection = capture.connection
     val actions = LedgerActions.from(ledger)
+    internal val documents = DocumentModel(ledger, viewModelScope, DeviceStreams(context.contentResolver), Report(context))
     private val refresh = MutableStateFlow(0)
     private val warning = MutableStateFlow<String?>(null)
     val message = warning.asStateFlow()
