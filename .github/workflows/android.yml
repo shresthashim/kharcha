@@ -23,8 +23,13 @@ jobs:
         run: |
           git -c core.whitespace=blank-at-eol,space-before-tab diff --check $(git hash-object -t tree /dev/null) HEAD -- '*.kt' '*.kts' '*.xml' '*.yml'
           if git grep -n $'\t' -- '*.kt' '*.kts'; then exit 1; fi
-      - run: ./gradlew assembleDebug testDebugUnitTest lintDebug
-      - run: python3 scripts/audit_manifest.py
+      - run: ./gradlew assembleDebug testDebugUnitTest lintDebug assembleRelease lintRelease
+      - name: Audit both APK variants
+        run: |
+          python3 scripts/audit_manifest.py
+          release=app/build/outputs/apk/release/app-release-unsigned.apk
+          python3 scripts/audit_manifest.py --release "$release"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "$release"
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         with:

@@ -86,6 +86,8 @@ fun SettingsPage(options: Options, changeTheme: (ThemeChoice) -> Unit, navigate:
             Symbol(icon, 22.dp, color)
         }
         Section("About Kharcha")
+        Caption(stringResource(R.string.app_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
+        Spacer(Modifier.height(10.dp))
         Caption("Records are encrypted on this phone and excluded from Android backups.")
         Spacer(Modifier.height(10.dp))
         Caption("Reports use Nepal time and Gregorian dates. Weeks start on Sunday.")
