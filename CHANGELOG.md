@@ -1,16 +1,17 @@
 # Release notes
 
-## Unreleased
+## [0.1.3](https://github.com/shresthashim/kharcha/releases/tag/v0.1.3) · Android prerelease
+
+**Android 9 or newer** · Version code 5
+
+[Download the signed APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk) · [SHA-256 checksum](https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk.sha256) · [Verify the signer](SECURITY.md#verify-the-android-package)
 
 - Fixed a case on Android 14 where **NIC ASIA text alerts** stayed disabled even with Messages selected as the default SMS app.
 - **Tracking health** now separates missing notification access from an unavailable default app. Use **Check again** to retry or **Default apps** to review the Android setting.
 - Kharcha checks the selected app and notification access again when you confirm. It still requires the exact `NICA_ALERT` sender and never opens the SMS inbox.
+- Install over 0.1.2 and choose **Update** to keep your ledger. See the [setup and recovery steps](README.md#optional-notification-tracking).
 
-## [0.1.2](https://github.com/shresthashim/kharcha/releases/tag/v0.1.2) · Android prerelease
-
-**Android 9 or newer** · Version code 4
-
-[Download the signed APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.2/Kharcha-0.1.2.apk) · [SHA-256 checksum](https://github.com/shresthashim/kharcha/releases/download/v0.1.2/Kharcha-0.1.2.apk.sha256) · [Verify the signer](SECURITY.md#verify-the-android-package)
+## 0.1.2 · NIC ASIA text alerts and eSewa notifications
 
 - Open **Settings → Tracking health → NIC ASIA text alerts** to use `NICA_ALERT` previews from your default messaging app. This optional setting switches the bank source from MoBank to Messages. No inbox permission is needed.
 - Clear debits and credits enter the ledger automatically at the time printed by the bank. Exact repeats, including compatible bank statement rows, can be recognized after an edit or deletion.

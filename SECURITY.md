@@ -14,7 +14,7 @@ The SHA-256 fingerprint of the **public signing certificate** is
 E1:28:59:77:9F:4B:70:44:58:C0:9D:BF:69:1F:A7:39:EC:41:42:C7:F3:E9:A5:81:FF:44:1C:10:30:BB:57:BA
 ```
 
-With Android Build Tools installed, use `apksigner verify --print-certs Kharcha-0.1.2.apk` to check the signer. Ignore punctuation and case when comparing the certificate digest. Verify the file itself using the [0.1.2 checksum](https://github.com/shresthashim/kharcha/releases/download/v0.1.2/Kharcha-0.1.2.apk.sha256) on the [prerelease page](https://github.com/shresthashim/kharcha/releases/tag/v0.1.2). The checksum changes as the APK changes. The certificate identifies the signer across updates.
+With Android Build Tools installed, use `apksigner verify --print-certs Kharcha-0.1.3.apk` to check the signer. Ignore punctuation and case when comparing the certificate digest. Verify the file itself using the [0.1.3 checksum](https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk.sha256) on the [prerelease page](https://github.com/shresthashim/kharcha/releases/tag/v0.1.3). The checksum changes as the APK changes. The certificate identifies the signer across updates.
 
 Keep the signing key and password private and backed up separately. Follow [Android’s signing guidance](https://developer.android.com/studio/publish/app-signing). No private key or password belongs in a source archive, workflow output or release asset. A compromised OS or unlocked debug environment is outside the protection boundary.
 

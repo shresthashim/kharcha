@@ -1,6 +1,6 @@
 # Roadmap
 
-The [0.1.2 prerelease](CHANGELOG.md) adds optional NIC ASIA text alert previews and improves eSewa app detection. It keeps the manual ledger, provider statement imports and local reports. See [Progress](PROGRESS.md) for completed work.
+The [0.1.3 prerelease](CHANGELOG.md) fixes default messaging app detection on Android 14 and adds recovery controls in Tracking health. See [Progress](PROGRESS.md) for verification results.
 
 ## Before a stable release
 

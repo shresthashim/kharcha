@@ -61,8 +61,8 @@ Keep the private key and password outside the checkout. Use the same signing ide
 export KHARCHA_KEYSTORE=/private/path/to/kharcha.p12
 bash scripts/sign_release.sh
 cd build/deliverables
-sha256sum -c Kharcha-0.1.2.apk.sha256
-apksigner verify --verbose --print-certs Kharcha-0.1.2.apk
+sha256sum -c Kharcha-0.1.3.apk.sha256
+apksigner verify --verbose --print-certs Kharcha-0.1.3.apk
 ```
 
 The script verifies the manifest, signature, 16 KiB ZIP alignment and four CPU architectures. Compare the signer against [the published certificate fingerprint](SECURITY.md). Retain the R8 mapping privately with the build record.

@@ -1,6 +1,8 @@
 # Project status
 
-## Android 14 messaging app detection
+## Android 0.1.3 prerelease
+
+[Kharcha 0.1.3](https://github.com/shresthashim/kharcha/releases/tag/v0.1.3) uses the existing application ID `np.kharcha.app`, version code 5 and Room schema 4. See [Tracking health](README.md#optional-notification-tracking) for the new retry controls.
 
 On a disposable offline Android 14 emulator, the 0.1.2 lookup found the built-in Messages app but returned no package when a separately installed test app held the SMS role. Adding visibility for the `smsto` activity restored the same Android lookup. With no default it still returned no package. The [decision](DECISIONS.md#capture-and-identity) explains why a link handler alone cannot authorize capture.
 
@@ -9,10 +11,10 @@ The real consent screen accepted the selected test package. Two synthetic bank p
 | Check | Local result |
 | --- | --- |
 | Regression | 60 JVM and 65 Android 14 tests passed. All 17 tracking and listener tests passed again at 320 dp, including recovery at 160% text. |
-| Recovery | The system default app settings opened on Android 14. The old signed build reconnected after a forced stop and relaunch outside the test runner. |
+| Recovery | The system default app settings opened on Android 14. Signed 0.1.2 reconnected after a forced stop and relaunch outside the test runner. |
 | Build | Debug, instrumentation and optimized release builds passed. Both compiled manifests and release ZIP alignment passed. The audit rejected nine invalid variations. Offline lint reported the existing target SDK warning in both variants. |
 
-The [verification guide](TESTING.md#notification-checks) distinguishes these checks from [physical phone validation](https://github.com/shresthashim/kharcha/issues/1). No real provider or inbox was used. No database migration or new permission is needed.
+The [installation QR](docs/brand/install.svg) decoded to the 0.1.3 prerelease page at 164, 205, 246 and 410 pixels. The [verification guide](TESTING.md#notification-checks) distinguishes these checks from [physical phone validation](https://github.com/shresthashim/kharcha/issues/1). No real provider or inbox was used. No database migration or new permission is needed.
 
 ## Android 0.1.2 prerelease
 
