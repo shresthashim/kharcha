@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -67,6 +68,9 @@ fun Home(view: Dashboard, access: Access, status: Connection, navigate: (String)
             Section("Start tracking")
             SurfaceGroup {
                 Shortcut(R.drawable.ic_pencil, "Record a payment", "Add cash, income or an expense.") { navigate("add") }
+                HorizontalDivider(Modifier.padding(start = 48.dp))
+                Shortcut(R.drawable.ic_file_down, stringResource(R.string.statement_import),
+                    stringResource(R.string.import_sources)) { navigate("documents") }
                 HorizontalDivider(Modifier.padding(start = 48.dp))
                 Shortcut(R.drawable.ic_activity, "Automatic detection", "eSewa and NIC ASIA MoBank") { navigate("tracking") }
             }
