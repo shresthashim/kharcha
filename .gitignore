@@ -16,8 +16,11 @@ local.properties
 keystore.properties
 signing.properties
 *.db*
-*.csv
-*.xlsx
-*.pdf
 .env*
 captures/
+
+# Local statements and reports
+*.[cC][sS][vV]
+*.[xX][lL][sS]
+*.[xX][lL][sS][xX]
+*.[pP][dD][fF]

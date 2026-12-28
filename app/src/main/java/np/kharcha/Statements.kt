@@ -4,6 +4,13 @@ data class PreviewLine(val item: StatementRow, val duplicate: Boolean)
 data class StatementPreview(val rows: List<PreviewLine>) {
     val duplicates = rows.count { it.duplicate }
     val newCount = rows.size - duplicates
+    // These are statement movements, before review and transfer reconciliation.
+    val debits = newAmount(incoming = false)
+    val credits = newAmount(incoming = true)
+
+    private fun newAmount(incoming: Boolean) = rows.sumOf {
+        if (!it.duplicate && it.item.detection.kind.incoming == incoming) it.item.detection.value else 0L
+    }
 }
 
 private suspend fun LedgerDao.compare(rows: List<StatementRow>): StatementPreview {
