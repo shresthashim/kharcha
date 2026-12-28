@@ -1,6 +1,6 @@
 # Roadmap
 
-The [0.1.3 prerelease](CHANGELOG.md) fixes default messaging app detection on Android 14 and adds recovery controls in Tracking health. See [Progress](PROGRESS.md) for verification results.
+The [0.1.4 prerelease](CHANGELOG.md) recognizes more eSewa receipts, outgoing transfers and completed purchases. See [Progress](PROGRESS.md) for verification results.
 
 ## Before a stable release
 

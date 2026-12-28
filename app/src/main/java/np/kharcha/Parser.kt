@@ -15,6 +15,7 @@ internal fun providerPreview(source: Source, postedAt: Long, title: String, shor
     val parsed = Parser.parse(source, postedAt, text) ?: return null
     if (big.isNotBlank() && short.isNotBlank() && big != short) {
         val collapsed = Parser.parse(source, postedAt, short)
+        if (collapsed == null && source == Source.WALLET && !Parser.consistentWalletFragment(short, big)) return null
         if (collapsed != null && (collapsed.value != parsed.value || collapsed.kind.incoming != parsed.kind.incoming ||
                 (collapsed.reference.isNotEmpty() && parsed.reference.isNotEmpty() &&
                     !collapsed.reference.equals(parsed.reference, true)))
@@ -34,6 +35,22 @@ internal interface ProviderParser {
 }
 
 private object WalletParser : ProviderParser {
+    // A dot can be part of the currency label. Leave ambiguous fractions such as "NPR.5" alone.
+    private val dottedNpr = Regex("""\bNPR\.(?=\s|[0-9,]+\.[0-9])""", RegexOption.IGNORE_CASE)
+    fun normalizeCurrency(text: String) = dottedNpr.replace(text, "NPR")
+
+    val transaction = Regex("""\byour transaction of $""")
+    private val completion = Regex(
+        """^ for ([^.!?;]{1,96}?) has been (?:successfully )?completed(?=[.!]| thank you\b|$)""", RegexOption.IGNORE_CASE
+    )
+    private val name = Regex("""[\p{L}][\p{L}\p{M} &'’-]{1,47}""")
+
+    // A completed payment can have an unrecognizable label. Never keep account numbers or remarks.
+    fun purchaseLabel(afterAmount: String): String? {
+        val label = completion.find(afterAmount)?.groupValues?.get(1) ?: return null
+        return label.takeIf(name::matches).orEmpty()
+    }
+
     override fun classify(text: String, incoming: Boolean) = when {
         incoming && Regex("""\b(load(?:ed)?|top[ -]?up|nic asia|from (?:your )?bank)\b|लोड""").containsMatchIn(text) -> Kind.LOAD
         !incoming && "nic asia" in text && ("own" in text || "self" in text) -> Kind.REMIT
@@ -88,7 +105,11 @@ object Parser {
     private val walletPayment = Regex("""\b(?:made (?:a )?(?:successful )?payment|payment of .{1,40} to|send money to)\b""")
     private val completed = Regex("""\b(successful(?:ly)?|completed)\b|सफल""")
     private val reference = Regex("""\b(?:ref(?:erence)?|txn|transaction)(?:\s*(?:id|no\.?))?\s*[:#-]\s*([a-z0-9-]{4,48})\b""", RegexOption.IGNORE_CASE)
-    private val party = Regex("""\b(?:to|from|at)\s+([\p{L}][\p{L}\p{M} &'’-]{1,47}?)(?=\s+(?:ref|txn|on|via|for|bal|avl|available|fee|charge|npr|rs\b)|[.,;]|$)""", RegexOption.IGNORE_CASE)
+    private val party = Regex(
+        """\b(?:to|from|at)\s+(?!your esewa account\b)([\p{L}][\p{L}\p{M} &'’-]{1,47}?)""" +
+            """(?=\s+(?:ref|txn|on|via|for|bal|avl|available|fee|charge|npr|rs\b|(?:in|from) your esewa account|thank you)|[.,;]|$)""",
+        RegexOption.IGNORE_CASE
+    )
 
     private fun normalize(text: String) = Normalizer.normalize(text, Normalizer.Form.NFKC)
         .replace(format, "").replace(spacing, " ").trim()
@@ -98,18 +119,32 @@ object Parser {
 
     fun safePreview(text: String) = text.length <= 1000 && !unsafe(normalize(text).lowercase())
 
+    // A clipped payment can show its amount before the completion clause. Only trust that
+    // fragment if it also appears in the expanded preview. Generic summaries carry no amount.
+    internal fun consistentWalletFragment(short: String, big: String): Boolean {
+        val fragment = WalletParser.normalizeCurrency(normalize(short)).removeSuffix("...").trimEnd().lowercase()
+        if (!currency.containsMatchIn(fragment) && !credit.containsMatchIn(fragment) && !debit.containsMatchIn(fragment)) {
+            return true
+        }
+        return WalletParser.normalizeCurrency(normalize(big)).contains(fragment, ignoreCase = true)
+    }
+
     fun parse(source: Source, time: Long, input: String): Detection? {
         if (source !in Source.providers || input.length !in 4..1000 || time <= 0) return null
-        val original = normalize(input)
+        val wallet = source == Source.WALLET
+        val normalized = normalize(input)
+        val original = if (wallet) WalletParser.normalizeCurrency(normalized) else normalized
         val text = original.lowercase()
         if (text.length > 1000 || unsafe(text)) return null
         var value: Long? = null
         var balance: Long? = null
         var fee: Long? = null
-        for (match in currency.findAll(text)) {
-            val before = text.take(match.range.first)
+        var purchase: String? = null
+        for (match in currency.findAll(original)) {
+            val before = original.take(match.range.first).lowercase()
+            val after = original.substring(match.range.last + 1)
             // Never accept only the first group of an unsupported price such as “1 000”.
-            if (splitAmount.containsMatchIn(text.substring(match.range.last + 1))) return null
+            if (splitAmount.containsMatchIn(after)) return null
             val number = match.groupValues[1].removeSuffix(",")
             val parsed = paisa(number)
             when {
@@ -119,17 +154,23 @@ object Parser {
                 balanceLabel.containsMatchIn(before) -> return null
                 chargeLabel.containsMatchIn(before) && fee != null -> return null
                 chargeLabel.containsMatchIn(before) -> fee = parsed ?: return null
-                value == null -> value = parsed ?: return null
+                value == null -> {
+                    value = parsed ?: return null
+                    // Bind the success clause to this amount, never a separate sentence or balance.
+                    if (wallet && WalletParser.transaction.containsMatchIn(before)) {
+                        purchase = WalletParser.purchaseLabel(after) ?: return null
+                    }
+                }
                 else -> return null
             }
         }
         if (mentionsBalance.containsMatchIn(text) && balance == null) return null
-        val wallet = source == Source.WALLET
         // "Transferred from" describes the incoming leg in a wallet. Keep any separate debit verb.
         val fromWalletSender = wallet && transferFrom.containsMatchIn(text)
         val complete = completed.containsMatchIn(text)
         val incoming = credit.containsMatchIn(text) || fromWalletSender
-        val outgoing = debit.containsMatchIn(if (fromWalletSender) text.replace(transferFrom, "") else text) ||
+        if (purchase != null && incoming) return null
+        val outgoing = purchase != null || debit.containsMatchIn(if (fromWalletSender) text.replace(transferFrom, "") else text) ||
             (wallet && complete && walletPayment.containsMatchIn(text) && !incoming)
         val refund = "refund" in text
         val load = wallet && walletLoad.containsMatchIn(text)
@@ -146,7 +187,7 @@ object Parser {
         return Detection(
             source, time, value ?: fee?.takeIf { kind == Kind.FEE } ?: return null, kind,
             if (uncertain) State.REVIEW else State.CONFIRMED,
-            party.find(original)?.groupValues?.get(1)?.trim()?.takeUnless(genericParty::matches).orEmpty(),
+            (purchase ?: party.find(original)?.groupValues?.get(1)?.trim())?.takeUnless(genericParty::matches).orEmpty(),
             reference.find(original)?.groupValues?.get(1).orEmpty(),
             balance, fee.takeIf { value != null }
         )

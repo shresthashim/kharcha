@@ -101,6 +101,55 @@ class BankCaptureTest {
         assertEquals(2, rows().size)
     }
 
+    @Test fun walletReceiptFirstDoesNotInflateIncomeOrCountTheBankDebitAsSpending() = runBlocking {
+        val bank = WalletFixture.BANK
+        val wallet = event(preview(bank, WalletFixture.receipt(bank)), Source.WALLET.app, time + 20000)
+        capture.receive(wallet, allowed)?.join()
+        val incoming = rows().single()
+        assertEquals(Kind.LOAD, incoming.kind)
+        assertEquals(State.REVIEW, incoming.state)
+        assertEquals(Totals(), rows().totals())
+
+        val topUp = event(preview(text = debitBody.replace("DEMO", "eSewa wallet load")), at = time + 25000)
+        capture.receive(topUp, allowed)?.join()
+        capture.receive(wallet, allowed)?.join()
+        val pair = rows()
+        assertEquals(2, pair.size)
+        assertEquals(Kind.MOVE_IN, pair.single { it.source == Source.WALLET }.kind)
+        assertEquals(Kind.MOVE_OUT, pair.single { it.source == Source.BANK }.kind)
+        assertTrue(pair.all { it.state == State.CONFIRMED })
+        assertEquals(Totals(), pair.totals())
+    }
+
+    @Test fun walletPreviewsSaveOnlyStructuredFieldsAndCountOnce() = runBlocking {
+        val merchant = "Example Cinema"
+        val payment = builder().setContentTitle(merchant).setContentText("Dear Demo,…")
+            .setStyle(Notification.BigTextStyle().bigText(WalletFixture.purchase(merchant))).build()
+        val receipt = preview("eSewa", WalletFixture.receipt("Test Sender"))
+        val transfer = preview("eSewa", WalletFixture.TRANSFER)
+        val wallet = Source.WALLET.app
+        val other = UserHandle.getUserHandleForUid(100001)
+        assertNull(capture.receive(event(payment, wallet, profile = other), allowed))
+        assertNull(capture.receive(event(payment, "$wallet.copy"), allowed))
+        capture.receive(event(preview(SENDER, WalletFixture.TRANSFER)), allowed)?.join()
+        assertTrue(rows().isEmpty())
+
+        val posts = listOf(event(payment, wallet), event(receipt, wallet, time + 6000),
+            event(transfer, wallet, time + 7000))
+        repeat(2) { posts.forEach { capture.receive(it, allowed)?.join() } }
+        val saved = rows()
+        assertEquals(3, saved.size)
+        assertEquals(Totals(spent = 12900, income = 12550), saved.totals())
+        assertEquals(merchant, saved.single { it.kind == Kind.PAYMENT }.merchant)
+        assertEquals("Test Sender", saved.single { it.kind == Kind.INCOME }.merchant)
+        assertEquals("Test Recipient", saved.single { it.kind == Kind.WALLET_TRANSFER }.merchant)
+        assertTrue(saved.all { it.source == Source.WALLET && it.state == State.CONFIRMED &&
+            it.reference.isEmpty() && it.note.isEmpty() && !it.possibleDuplicate })
+        ledger.deleteMany(saved)
+        posts.forEach { capture.receive(it, allowed)?.join() }
+        assertTrue(rows().isEmpty())
+    }
+
     @Test fun handlesExpandedTextWithoutTrustingConflictingCollapsedText() = runBlocking {
         fun expanded(short: String) = builder().setContentTitle(SENDER).setContentText(short)
             .setStyle(Notification.BigTextStyle().bigText(BODY)).build()

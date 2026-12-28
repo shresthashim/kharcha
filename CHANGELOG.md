@@ -1,10 +1,17 @@
 # Release notes
 
-## [0.1.3](https://github.com/shresthashim/kharcha/releases/tag/v0.1.3) · Android prerelease
+## [0.1.4](https://github.com/shresthashim/kharcha/releases/tag/v0.1.4) · Android prerelease
 
-**Android 9 or newer** · Version code 5
+**Android 9 or newer** · Version code 6
 
-[Download the signed APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk) · [SHA-256 checksum](https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk.sha256) · [Verify the signer](SECURITY.md#verify-the-android-package)
+[Download the signed APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.4/Kharcha-0.1.4.apk) · [SHA-256 checksum](https://github.com/shresthashim/kharcha/releases/download/v0.1.4/Kharcha-0.1.4.apk.sha256) · [Verify the signer](SECURITY.md#verify-the-android-package)
+
+- Kharcha recognizes the `NPR.` label on eSewa receipts and transfers. A receipt from another person counts as income. A transfer to another person counts as spending.
+- Completed “Your transaction of … for …” notifications count as payments even when the merchant name is the title. A shortened preview with a conflicting amount is ignored.
+- An eSewa receipt from NIC ASIA stays in **Review** while Kharcha looks for the other side of a top-up. A matched transfer leaves income and spending unchanged.
+- Install over the existing signed app and choose **Update**. For payments visible only in eSewa’s history, [import a statement](STATEMENTS.md) or add an entry manually.
+
+## 0.1.3 · Android 14 messaging app detection
 
 - Fixed a case on Android 14 where **NIC ASIA text alerts** stayed disabled even with Messages selected as the default SMS app.
 - **Tracking health** now separates missing notification access from an unavailable default app. Use **Check again** to retry or **Default apps** to review the Android setting.

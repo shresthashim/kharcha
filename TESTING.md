@@ -44,7 +44,7 @@ Use [the generated bank example](app/src/sharedTest/java/np/kharcha/AlertFixture
    - Change the default or revoke access during confirmation. Verify Kharcha discards consent. After approval, change the default again and verify that capture pauses and opt-out still works. On the test emulator, confirm the previous app can still post synthetic notifications before testing rejection.
 2. Exercise exact and near-match sender labels, wrong packages, a second profile, revocation, opt-out during processing, truncated previews, grouped updates and a hidden body. Require a complete supported bank movement. Check the last visible transaction in a stacked preview.
 3. Post equal debits and credits at one instant. Confirm both once. Replay after editing and deletion. Import matching PDF rows in each order. Retain independent manual entries and distinct balance rows.
-4. Check eSewa QR payments, receipts, completed purchases, transfers, unknown direction, failed and scheduled events, conflicting previews and one-time codes. Confirm that eSewa text in Messages cannot enter the wallet ledger.
+4. Use the [synthetic wallet previews](app/src/sharedTest/java/np/kharcha/WalletFixture.kt). A receipt of NPR 125.50 from a person, a payment of NPR 83 and a transfer of NPR 46 should produce NPR 125.50 in income and NPR 129 in spending. Repeat the notifications, then delete the entries and replay them. Also check QR payments, incomplete and failed purchases, scheduled events, conflicting short and expanded amounts, and one-time codes. Confirm that eSewa text in Messages cannot enter the wallet ledger.
 5. Check a bank-to-wallet top-up before and after the wallet leg arrives. Verify the matched pair contributes neither spending nor income. Inspect consent and settings in both themes and with enlarged text.
 
 ## Import checks
@@ -61,8 +61,8 @@ Keep the private key and password outside the checkout. Use the same signing ide
 export KHARCHA_KEYSTORE=/private/path/to/kharcha.p12
 bash scripts/sign_release.sh
 cd build/deliverables
-sha256sum -c Kharcha-0.1.3.apk.sha256
-apksigner verify --verbose --print-certs Kharcha-0.1.3.apk
+sha256sum -c Kharcha-0.1.4.apk.sha256
+apksigner verify --verbose --print-certs Kharcha-0.1.4.apk
 ```
 
 The script verifies the manifest, signature, 16 KiB ZIP alignment and four CPU architectures. Compare the signer against [the published certificate fingerprint](SECURITY.md). Retain the R8 mapping privately with the build record.
