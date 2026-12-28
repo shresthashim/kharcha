@@ -83,6 +83,7 @@ internal fun LedgerApp(
     documents: DocumentModel? = null,
     pick: (DocumentTask) -> Unit = {},
     changeBankAlerts: (String?) -> Unit = {},
+    recheckAccess: () -> Access = { access },
     changeTheme: (ThemeChoice) -> Unit
 ) {
     val controller = rememberNavController()
@@ -146,7 +147,7 @@ internal fun LedgerApp(
             composable("privacy") { Privacy(options, access, privacy) }
             composable("tracking") {
                 Page {
-                    Tracking(access, status, options.bankAlertApp, changeBankAlerts)
+                    Tracking(access, status, options.bankAlertApp, recheckAccess, changeBankAlerts)
                     Section("Ledger")
                     Fact("Recorded entries", view.data.rows.size.toString())
                     Fact("Awaiting review", view.summary.pending.toString())

@@ -86,7 +86,7 @@ class MainActivity : FragmentActivity() {
                         settings.failed -> Failure("Settings unavailable", model::retrySettings)
                         !model.session.canShow(settings.lock) -> Locked(privacy)
                         !settings.onboarded -> Box(Modifier.safeDrawingPadding()) {
-                            Welcome(rememberAccess(), model::finishSetup)
+                            Welcome(rememberAccess().current, model::finishSetup)
                         }
                         else -> LedgerContent(model, settings, privacy) { chooseDocument.launch(it) }
                     }
@@ -102,13 +102,14 @@ private fun LedgerContent(
 ) {
     val state by model.dashboard.collectAsStateWithLifecycle()
     val status by model.connection.collectAsStateWithLifecycle()
+    val access = rememberAccess()
     val view = state
     when {
         view == null -> Loading()
         view.data.failed -> Failure("Encrypted ledger unavailable", model::retry)
         else -> LedgerApp(
-            view, rememberAccess(), status.copy(lastSeen = view.data.lastSeen), options, model.actions,
-            privacy, model.documents, pick, model::bankAlerts, model::theme
+            view, access.current, status.copy(lastSeen = view.data.lastSeen), options, model.actions,
+            privacy, model.documents, pick, model::bankAlerts, access::recheck, model::theme
         )
     }
 }

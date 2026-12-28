@@ -1,5 +1,19 @@
 # Project status
 
+## Android 14 messaging app detection
+
+On a disposable offline Android 14 emulator, the 0.1.2 lookup found the built-in Messages app but returned no package when a separately installed test app held the SMS role. Adding visibility for the `smsto` activity restored the same Android lookup. With no default it still returned no package. The [decision](DECISIONS.md#capture-and-identity) explains why a link handler alone cannot authorize capture.
+
+The real consent screen accepted the selected test package. Two synthetic bank previews reached the encrypted ledger through the Android listener. Replaying both left two confirmed records. A different sender and a previously approved app that could still post after losing the default role produced no entries. Restarting the test process interrupted the listener during one run. Reconnecting recovered the active previews, and a separate run verified live delivery with a continuous connection.
+
+| Check | Local result |
+| --- | --- |
+| Regression | 60 JVM and 65 Android 14 tests passed. All 17 tracking and listener tests passed again at 320 dp, including recovery at 160% text. |
+| Recovery | The system default app settings opened on Android 14. The old signed build reconnected after a forced stop and relaunch outside the test runner. |
+| Build | Debug, instrumentation and optimized release builds passed. Both compiled manifests and release ZIP alignment passed. The audit rejected nine invalid variations. Offline lint reported the existing target SDK warning in both variants. |
+
+The [verification guide](TESTING.md#notification-checks) distinguishes these checks from [physical phone validation](https://github.com/shresthashim/kharcha/issues/1). No real provider or inbox was used. No database migration or new permission is needed.
+
 ## Android 0.1.2 prerelease
 
 The [0.1.2 build](https://github.com/shresthashim/kharcha/releases/tag/v0.1.2) uses `np.kharcha.app`, version code 4 and the existing version 4 Room schema. [Tracking setup](README.md#optional-notification-tracking) explains how to choose NIC ASIA text alerts without installing MoBank. eSewa remains app-only.

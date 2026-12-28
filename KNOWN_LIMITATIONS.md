@@ -6,6 +6,7 @@
 - A disposable Android 9 emulator verified listener binding, reboot and revocation. Real background restrictions, grouped updates, app-specific redaction, OEM file pickers and physical biometric sensors still need testing.
 - The [0.1.2 APK](https://github.com/shresthashim/kharcha/releases/tag/v0.1.2) is a prerelease. Behavior on individual manufacturers’ devices still needs verification.
 - Android may restrict installation or notification access for apps from outside an app store. Manual entry works without notification access. Follow [Android’s restricted settings guidance](https://support.google.com/android/answer/12623953) and your device policy.
+- Android must identify the current default SMS app in the same profile as Kharcha. If the lookup fails, NIC ASIA text alerts stay off or pause. The [tracking guide](README.md#optional-notification-tracking) covers retrying the check. The app never chooses a messaging app by its display name.
 - The app targets API 36. Lint reports a target SDK notice and additional build and dependency updates for debug. Test target changes before adopting them.
 
 ## Recording and correction

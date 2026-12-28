@@ -1,5 +1,11 @@
 # Release notes
 
+## Unreleased
+
+- Fixed a case on Android 14 where **NIC ASIA text alerts** stayed disabled even with Messages selected as the default SMS app.
+- **Tracking health** now separates missing notification access from an unavailable default app. Use **Check again** to retry or **Default apps** to review the Android setting.
+- Kharcha checks the selected app and notification access again when you confirm. It still requires the exact `NICA_ALERT` sender and never opens the SMS inbox.
+
 ## [0.1.2](https://github.com/shresthashim/kharcha/releases/tag/v0.1.2) · Android prerelease
 
 **Android 9 or newer** · Version code 4

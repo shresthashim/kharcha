@@ -2,9 +2,15 @@
     <queries>
         <package android:name="com.f1soft.esewa" />
         <package android:name="com.f1soft.nicasiamobilebanking" />
-        <!-- Lets Android identify the current default messaging app. No SMS receiver. -->
+        <!-- Telephony.Sms.getDefaultSmsPackage needs visibility of the default app.
+             Android can filter protected SMS_DELIVER broadcasts during package matching.
+             Match the smsto activity Android requires of an SMS app as well. -->
         <intent>
             <action android:name="android.provider.Telephony.SMS_DELIVER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="smsto" />
         </intent>
     </queries>
 

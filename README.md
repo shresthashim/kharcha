@@ -96,6 +96,22 @@ Open **Settings → Tracking health** and grant Android notification access to K
 
 Text alerts start off. Enabling them checks supported notifications still visible in Android, then listens for new ones. Kharcha checks the exact app, profile and sender before reading message text. It never opens the SMS inbox or saves message bodies. If you change default messaging apps, switch text alerts off and on to approve the new app.
 
+<details>
+<summary>NIC ASIA text alerts greyed out even with Messages selected?</summary>
+
+Version 0.1.2 can miss the default SMS app on Android 14. The fix below is in the development build.
+
+1. In **Tracking health**, check that **Access** shows **Granted**.
+2. If Kharcha cannot verify the messaging app, tap **Default apps** and check **SMS app**. Leave Messages selected if it already has the checkmark.
+3. Return to Kharcha and tap **Check again** if needed. Turn on **NIC ASIA text alerts** and confirm the app. No inbox permission is needed.
+
+<p align="center">
+  <img src="docs/screenshots/messaging-default.png" width="36%" alt="Light theme showing the retry and default app controls">
+  <img src="docs/screenshots/messaging-default-night.png" width="36%" alt="Dark theme showing the same recovery controls">
+</p>
+
+</details>
+
 **Provider coverage is still being tested.** Emulator checks use synthetic examples. A connected listener cannot recover every missed payment. Dismissed, hidden or never-posted alerts may require a manual entry or [statement reconciliation](STATEMENTS.md). See [physical phone testing](https://github.com/shresthashim/kharcha/issues/1) and [known limitations](KNOWN_LIMITATIONS.md).
 
 ## Your data stays on the device

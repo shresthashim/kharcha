@@ -10,7 +10,9 @@ Use one APK containing ARM and x86 in 32-bit and 64-bit versions. R8 and resourc
 
 ## Capture and identity
 
-Keep eSewa on its app notification path. For NIC ASIA, offer one notification source at a time. MoBank is the default. The owner can explicitly choose `NICA_ALERT` previews from the current default messaging app. Bind this choice to the package approved at setup so it cannot silently move to a new messaging app. A visibility query lets Android report the default package. No inbox permission, telephony receiver or SMS database is involved.
+Keep eSewa on its app notification path. For NIC ASIA, offer one notification source at a time. MoBank is the default. The owner can explicitly choose `NICA_ALERT` previews from the current default messaging app. Bind this choice to the package approved at setup so it cannot silently move to a new messaging app.
+
+Use `Telephony.Sms.getDefaultSmsPackage` as the authority. On Android 14 the protected `SMS_DELIVER` action alone can leave a separately installed default app invisible. Also declare visibility for the `SENDTO` activity with the `smsto` scheme that [Android checks for messaging apps](https://android.googlesource.com/platform/frameworks/base/+/android-14.0.0_r1/telephony/common/com/android/internal/telephony/SmsApplication.java#335). Never infer the default from a link handler, app label or hard-coded package list. No inbox permission, telephony receiver or SMS database is involved.
 
 Use a narrow English bank format and a strict Nepal timestamp. The title and app checks limit accidental matches but do not authenticate a bank. Clear debits and credits can be confirmed immediately. Possible duplicates and unmatched wallet transfers keep their existing safeguards. Discard account digits and free-form remarks before persistence.
 

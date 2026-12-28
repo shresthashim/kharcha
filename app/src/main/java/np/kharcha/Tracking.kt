@@ -23,12 +23,19 @@ import java.util.Locale
 private val timeFormat = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH).withZone(kathmandu)
 fun recordedTime(time: Long) = timeFormat.format(Instant.ofEpochMilli(time))
 
+internal class AccessState(private val inspect: () -> Access) {
+    var current by mutableStateOf(inspect())
+        private set
+
+    fun recheck(): Access = inspect().also { current = it }
+}
+
 @Composable
-fun rememberAccess(): Access {
+internal fun rememberAccess(): AccessState {
     val context = LocalContext.current
-    var access by remember { mutableStateOf(context.inspectAccess()) }
-    LifecycleResumeEffect(Unit) {
-        access = context.inspectAccess()
+    val access = remember(context) { AccessState(context::inspectAccess) }
+    LifecycleResumeEffect(access) {
+        access.recheck()
         onPauseOrDispose { }
     }
     return access
@@ -59,6 +66,7 @@ fun AccessButton(granted: Boolean) {
 @Composable
 fun Tracking(
     access: Access, connection: Connection, bankAlertApp: String? = null,
+    recheckAccess: () -> Access = { access },
     changeBankAlerts: (String?) -> Unit = {}
 ) {
     Emblem(R.drawable.ic_activity to Accent.MINT, 52.dp)
@@ -88,7 +96,7 @@ fun Tracking(
         }
     }
     Spacer(Modifier.height(12.dp))
-    BankAlerts(access, connection, bankAlertApp, changeBankAlerts)
+    BankAlerts(access, connection, bankAlertApp, recheckAccess, changeBankAlerts)
     Spacer(Modifier.height(16.dp))
     Caption(stringResource(R.string.access_scope))
     Spacer(Modifier.height(12.dp))
@@ -125,17 +133,24 @@ private fun NotificationSettings(app: String, label: String, compact: Boolean = 
 }
 
 @Composable
-private fun BankAlerts(access: Access, connection: Connection, approved: String?, change: (String?) -> Unit) {
+private fun BankAlerts(
+    access: Access, connection: Connection, approved: String?,
+    recheck: () -> Access, change: (String?) -> Unit
+) {
     val app = access.messagingApp
     val enabled = approved != null
     val available = app != null && access.granted
     var confirming by remember(app, access.granted, approved) { mutableStateOf(false) }
+    var changed by remember(approved) { mutableStateOf(false) }
     SurfaceGroup {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
                     value = enabled, role = Role.Switch, enabled = enabled || available,
-                    onValueChange = { if (it) confirming = true else change(null) }
+                    onValueChange = {
+                        changed = false
+                        if (it) confirming = true else change(null)
+                    }
                 ),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -145,9 +160,10 @@ private fun BankAlerts(access: Access, connection: Connection, approved: String?
             }
             Caption(stringResource(R.string.alert_summary))
             val hint = when {
-                enabled && approved != app -> R.string.alert_paused
-                app == null -> R.string.alert_unavailable
                 !access.granted -> R.string.alert_access
+                app == null -> if (enabled) R.string.alert_unverified_paused else R.string.alert_unavailable
+                enabled && approved != app -> R.string.alert_paused
+                changed -> R.string.alert_changed
                 !enabled -> null
                 !connection.connected -> R.string.alert_disconnected
                 connection.lastBankAlert == null -> R.string.alert_waiting
@@ -157,6 +173,7 @@ private fun BankAlerts(access: Access, connection: Connection, approved: String?
                 Spacer(Modifier.height(8.dp))
                 Caption(stringResource(hint))
             }
+            if (access.granted && app == null) MessagingAppCheck(recheck)
             if (enabled && approved == app) {
                 connection.lastBankAlert?.let { Fact(stringResource(R.string.alert_detected), recordedTime(it)) }
                 NotificationSettings(app, "Messaging app")
@@ -171,10 +188,33 @@ private fun BankAlerts(access: Access, connection: Connection, approved: String?
             confirmButton = {
                 Link(stringResource(R.string.alert_enable)) {
                     confirming = false
-                    change(app)
+                    val latest = recheck()
+                    if (latest.granted && latest.messagingApp == app) change(app)
+                    else changed = latest.messagingApp != null && latest.messagingApp != app
                 }
             },
             dismissButton = { Link("Cancel") { confirming = false } }
         )
+    }
+}
+
+@Composable
+private fun MessagingAppCheck(recheck: () -> Access) {
+    val context = LocalContext.current
+    var showHelp by remember { mutableStateOf(false) }
+    if (showHelp) Caption(stringResource(R.string.alert_default_help))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Link(stringResource(R.string.alert_retry)) {
+            showHelp = recheck().messagingApp == null
+        }
+        Link(stringResource(R.string.alert_defaults)) {
+            try {
+                context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+            } catch (_: ActivityNotFoundException) {
+                showHelp = true
+            } catch (_: SecurityException) {
+                showHelp = true
+            }
+        }
     }
 }

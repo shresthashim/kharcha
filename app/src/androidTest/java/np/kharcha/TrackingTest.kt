@@ -91,12 +91,84 @@ class TrackingTest {
         toggle.performScrollTo().performClick().assertIsOff()
         ui.runOnIdle {
             check(approved.value == null)
-            access.value = access.value.copy(messagingApp = null)
+            access.value = access.value.copy(available = setOf(Source.WALLET), messagingApp = null)
         }
         toggle.assertIsNotEnabled()
-        ui.onNodeWithText("Choose a default SMS app", substring = true).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("couldn’t verify", substring = true).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Default apps").performScrollTo().assertIsDisplayed()
+        ui.captureFixture("messaging-default-night")
+        ui.runOnIdle { dark.value = false }
+        ui.captureFixture("messaging-default")
         ui.runOnIdle { access.value = access.value.copy(granted = false, messagingApp = AlertFixture.APP) }
         toggle.assertIsNotEnabled()
+    }
+
+    @Test fun retryFindsTheDefaultWithoutAutomaticallyApprovingIt() {
+        var system = Access(false, emptySet(), false)
+        val access = AccessState { system }
+        val approved = mutableStateOf<String?>(null)
+        ui.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
+                KharchaTheme(true) {
+                    Surface(Modifier.fillMaxSize()) {
+                        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(edge)) {
+                            Tracking(access.current, Connection(true), approved.value, access::recheck) { approved.value = it }
+                        }
+                    }
+                }
+            }
+        }
+        val toggle = ui.onNodeWithText("NIC ASIA text alerts")
+        val retry = ui.onNodeWithText("Check again")
+        toggle.assertIsNotEnabled()
+        ui.onNodeWithText("Grant notification access", substring = true).performScrollTo().assertIsDisplayed()
+        retry.assertDoesNotExist()
+        ui.runOnIdle {
+            system = system.copy(granted = true)
+            access.recheck()
+        }
+        ui.onNodeWithText("Default apps").performScrollTo().assertIsDisplayed()
+        retry.performScrollTo().performClick()
+        toggle.assertIsNotEnabled()
+        ui.onNodeWithText("In Android Settings, check", substring = true).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Default apps").performScrollTo().assertIsDisplayed()
+        ui.captureFixture("bank-alerts-retry-large")
+        ui.runOnIdle { system = system.copy(messagingApp = AlertFixture.APP) }
+        retry.performScrollTo().performClick()
+        retry.assertDoesNotExist()
+        toggle.performScrollTo().assertIsEnabled().assertIsOff().performClick()
+        ui.onNodeWithText("Enable bank alerts").performClick()
+        ui.runOnIdle {
+            check(approved.value == AlertFixture.APP)
+            system = system.copy(messagingApp = null)
+            access.recheck()
+        }
+        ui.onNodeWithText("Alerts paused.", substring = true).performScrollTo().assertIsDisplayed()
+        toggle.performScrollTo().assertIsOn().performClick().assertIsOff().assertIsNotEnabled()
+    }
+
+    @Test fun consentCannotFollowADifferentAppOrRevokedAccess() {
+        var system = Access(true, emptySet(), false, AlertFixture.APP)
+        val access = AccessState { system }
+        ui.setContent {
+            KharchaTheme(false) {
+                Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(edge)) {
+                    Tracking(access.current, Connection(), recheckAccess = access::recheck) {
+                        error("Consent for a stale source must not be saved")
+                    }
+                }
+            }
+        }
+        val toggle = ui.onNodeWithText("NIC ASIA text alerts")
+        toggle.performScrollTo().performClick()
+        ui.runOnIdle { system = system.copy(messagingApp = "example.replacement") }
+        ui.onNodeWithText("Enable bank alerts").performClick()
+        ui.onNodeWithText("Your default SMS app changed", substring = true).performScrollTo().assertIsDisplayed()
+        toggle.performScrollTo().assertIsOff().performClick()
+        ui.onNodeWithText("example.replacement", substring = true).assertExists()
+        ui.runOnIdle { system = system.copy(granted = false) }
+        ui.onNodeWithText("Enable bank alerts").performClick()
+        toggle.assertIsOff().assertIsNotEnabled()
     }
 
     @Test fun largerTextKeepsBankConsentAndSwitchReachable() {
