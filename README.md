@@ -6,18 +6,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk"><img src="docs/brand/download.svg" alt="Download Kharcha 0.1.3 APK" width="206" height="50"></a>
+  <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.4/Kharcha-0.1.4.apk"><img src="docs/brand/download.svg" alt="Download Kharcha 0.1.4 APK" width="206" height="50"></a>
   <br>
   <strong>Android 9+</strong> · 11.8 MiB<br>
-  <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.3">0.1.3 prerelease</a> · <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk.sha256">SHA-256</a>
+  <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.4">0.1.4 prerelease</a> · <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.4/Kharcha-0.1.4.apk.sha256">SHA-256</a>
 </p>
 
 <details>
 <summary>Scan to open on a phone</summary>
 
 <p align="center">
-  <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.3"><img src="docs/brand/install.svg" width="205" height="205" alt="QR code for the Kharcha 0.1.3 GitHub prerelease"></a>
-  <br>Choose <strong>Kharcha-0.1.3.apk</strong> under Assets.
+  <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.4"><img src="docs/brand/install.svg" width="205" height="205" alt="QR code for the Kharcha 0.1.4 GitHub prerelease"></a>
+  <br>Choose <strong>Kharcha-0.1.4.apk</strong> under Assets.
 </p>
 
 </details>
@@ -32,12 +32,12 @@
 
 ## Your first payment
 
-1. **Install** the [signed APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk) from GitHub Releases. Open it from Downloads and follow Android’s prompts. You can [verify the file and signing certificate](SECURITY.md#verify-the-android-package) before installing.
+1. **Install** the [signed APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.4/Kharcha-0.1.4.apk) from GitHub Releases. Open it from Downloads and follow Android’s prompts. You can [verify the file and signing certificate](SECURITY.md#verify-the-android-package) before installing.
 2. Choose **Continue without access**. Tap **Add entry**, select Expense or Income, enter an amount and choose Cash, eSewa or NIC ASIA. Check the Nepal date and time, then tap **Save entry**.
 3. In **Transactions**, tap a row to edit, exclude or delete it. To change several entries, filter the list and long-press a row or tap **Select**. **Select all** applies to the filtered results. Choose the fields to replace and check the count before confirming.
 4. Open **Analytics** to compare dates, categories and payment sources. In **Settings**, set optional monthly limits and choose System, Light or Dark.
 
-**Already using a signed version of Kharcha?** Open the new APK and choose **Update**. Keep Kharcha installed to preserve your ledger. Check **Settings → About Kharcha** for version 0.1.3, build 5.
+**Already using a signed version of Kharcha?** Open the new APK and choose **Update**. Keep Kharcha installed to preserve your ledger. Check **Settings → About Kharcha** for version 0.1.4, build 6.
 
 **Already using the evaluation APK?** The signed app installs separately and starts empty. Keep your old copy until you have [moved your entries](STATEMENTS.md#move-from-the-evaluation-build) and checked the totals.
 
@@ -92,14 +92,29 @@ Open **Settings → Tracking health** and grant Android notification access to K
   <img src="docs/screenshots/bank-alerts-night.png" width="36%" alt="Tracking health with a detected bank alert in dark mode">
 </p>
 
-**Clear bank debits and credits are recorded automatically.** Kharcha uses the bank’s date and time. A possible repeat or a one-sided wallet transfer may still need **Review**. Check unexpected entries against your statement. A sender label alone cannot prove who sent a message.
+### Reading eSewa transactions
+
+Kharcha checks the wording in the Android notification. These examples show how it counts a completed transaction.
+
+| eSewa wording | What Kharcha records |
+| --- | --- |
+| “You have received …” from another person | Incoming payment |
+| “You have received …” from NIC ASIA | A possible wallet top-up. It stays in **Review** until matched or checked. |
+| “You have transferred …” to another person | Money out of the wallet |
+| “Your transaction of … for … has been successfully completed” | A payment to the named merchant or service |
+
+Kharcha cannot read eSewa’s in-app history. If a payment appears only there or its Android notification was dismissed, [import the eSewa statement](STATEMENTS.md) or add it manually.
+
+### NIC ASIA alerts
+
+Clear bank debits and credits are recorded automatically. Kharcha uses the bank’s date and time. A possible repeat or a one-sided wallet transfer may still need **Review**. Check unexpected entries against your statement. A sender label alone cannot prove who sent a message.
 
 Text alerts start off. Enabling them checks supported notifications still visible in Android, then listens for new ones. Kharcha checks the exact app, profile and sender before reading message text. It never opens the SMS inbox or saves message bodies. If you change default messaging apps, switch text alerts off and on to approve the new app.
 
 <details>
 <summary>NIC ASIA text alerts greyed out even with Messages selected?</summary>
 
-Version 0.1.2 can miss the default SMS app on Android 14. [Update to 0.1.3](https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk) without uninstalling Kharcha.
+Version 0.1.2 can miss the default SMS app on Android 14. [Update to 0.1.4](https://github.com/shresthashim/kharcha/releases/download/v0.1.4/Kharcha-0.1.4.apk) without uninstalling Kharcha.
 
 1. In **Tracking health**, check that **Access** shows **Granted**.
 2. If Kharcha cannot verify the messaging app, tap **Default apps** and check **SMS app**. Leave Messages selected if it already has the checkmark.

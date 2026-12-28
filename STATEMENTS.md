@@ -1,6 +1,6 @@
 # Import statements and export reports
 
-**[Kharcha 0.1.3](https://github.com/shresthashim/kharcha/releases/tag/v0.1.3)** imports eSewa Excel, NIC ASIA MoBank PDF and [Kharcha CSV](#prepare-a-kharcha-csv). If you see only **Choose CSV file**, [download the update](https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk) and install it over the signed app. Keep Kharcha installed to preserve your ledger. Check your version in **Settings → About Kharcha**.
+**[Kharcha 0.1.4](https://github.com/shresthashim/kharcha/releases/tag/v0.1.4)** imports eSewa Excel, NIC ASIA MoBank PDF and [Kharcha CSV](#prepare-a-kharcha-csv). If you see only **Choose CSV file**, [download the update](https://github.com/shresthashim/kharcha/releases/download/v0.1.4/Kharcha-0.1.4.apk) and install it over the signed app. Keep Kharcha installed to preserve your ledger. Check your version in **Settings → About Kharcha**.
 
 ## Import from your phone
 

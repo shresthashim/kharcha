@@ -1,5 +1,21 @@
 # Project status
 
+## Android 0.1.4 prerelease
+
+[Kharcha 0.1.4](https://github.com/shresthashim/kharcha/releases/tag/v0.1.4) uses `np.kharcha.app`, version code 6 and Room schema 4. The [wallet guide](README.md#reading-esewa-transactions) describes which previews count as income, spending or a possible top-up. The notification sources, permissions and database schema are unchanged.
+
+| Check | Result |
+| --- | --- |
+| Reproduction | Three synthetic tests failed on 0.1.3. A period after `NPR` prevented receipt and transfer detection, and the completed purchase wording could leave a payment unconfirmed or missing. |
+| Regression | 65 JVM tests and 67 Android 14 tests passed. They cover conflicting previews, totals, deletion and replay, and both arrival orders for a bank-to-wallet transfer. |
+| Android listener | A disposable sender posted eight synthetic notifications on an offline Android 14 emulator. Kharcha Dev saved four confirmed movements and one top-up for review. A failed payment, a conflicting preview and a one-time code produced no entries. Reconnecting with the same notifications still active left five rows in the encrypted ledger. |
+| Totals | The four confirmed entries produced NPR 156.50 spent and NPR 125.50 received. The unmatched top-up contributed zero. Separate callback tests matched both sides of a top-up without increasing either total. |
+| Build | Debug, instrumentation and optimized release builds passed. Both compiled manifests and release ZIP alignment passed. Offline lint reported one existing target SDK warning per variant. |
+| Signed candidate | The 11.8 MiB universal APK matched the [published signing certificate](SECURITY.md#verify-the-android-package). Android 14 accepted the update over signed 0.1.3 and kept the UID, data directory, original install time and notification grant. A fresh installation also launched offline beside Kharcha Dev. The listener connected after restart in both cases. |
+| Installation QR | The [QR code](docs/brand/install.svg) decoded to the 0.1.4 GitHub prerelease at 164, 205, 246 and 410 pixels. |
+
+The emulator used only synthetic examples. A wallet’s in-app history does not establish what Android delivers. Physical phone verification remains open in [issue #1](https://github.com/shresthashim/kharcha/issues/1).
+
 ## Android 0.1.3 prerelease
 
 [Kharcha 0.1.3](https://github.com/shresthashim/kharcha/releases/tag/v0.1.3) uses the existing application ID `np.kharcha.app`, version code 5 and Room schema 4. See [Tracking health](README.md#optional-notification-tracking) for the new retry controls.
@@ -16,9 +32,9 @@ The real consent screen accepted the selected test package. Two synthetic bank p
 | Build | Debug, instrumentation and optimized release builds passed. Both compiled manifests and release ZIP alignment passed. The audit rejected nine invalid variations. Offline lint reported the existing target SDK warning in both variants. |
 | Signed update | An offline Android 14 emulator accepted 0.1.3 over 0.1.2. Android preserved the app’s UID, data directory, installation time and notification grant. The listener reconnected after restart. Android made the selected test messaging app visible to the new build. |
 | Clean install | The signed APK launched and restarted offline alongside Kharcha Dev. The listener connected after access was granted. |
-| Public download | The APK from [release commit `7edb14a`](https://github.com/shresthashim/kharcha/commit/7edb14a7a1ebf97169cf21540e0c855265678735) is 12,335,445 bytes (11.8 MiB). The public download matched the tested APK byte for byte, passed the [checksum](https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk.sha256) and had the same [signer](SECURITY.md#verify-the-android-package) as 0.1.2. |
+| Public download | The APK from [release commit `7edb14a`](https://github.com/shresthashim/kharcha/commit/7edb14a7a1ebf97169cf21540e0c855265678735) is 12,335,445 bytes (11.8 MiB). The public download matched the tested APK byte for byte, passed its checksum and had the same [signer](SECURITY.md#verify-the-android-package) as 0.1.2. |
 
-The [installation QR](docs/brand/install.svg) decoded to the 0.1.3 prerelease page at 164, 205, 246 and 410 pixels. The [verification guide](TESTING.md#notification-checks) distinguishes these checks from [physical phone validation](https://github.com/shresthashim/kharcha/issues/1). No real provider or inbox was used. No database migration or new permission is needed.
+The installation QR for this version decoded to the 0.1.3 prerelease page at 164, 205, 246 and 410 pixels. The [verification guide](TESTING.md#notification-checks) distinguishes these checks from [physical phone validation](https://github.com/shresthashim/kharcha/issues/1). No real provider or inbox was used. No database migration or new permission is needed.
 
 ## Android 0.1.2 prerelease
 
