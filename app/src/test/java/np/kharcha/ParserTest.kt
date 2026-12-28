@@ -44,6 +44,67 @@ class ParserTest {
         assertEquals(Kind.QR, preview("QR payment", "You paid Rs 30.00")?.kind)
     }
 
+    @Test fun walletReceiptsDistinguishBankLoadsFromOtherSenders() {
+        val sender = "Test Sender"
+        val receipt = providerPreview(Source.WALLET, 2L, sender, WalletFixture.receipt(sender), "")
+        assertEquals(Detection(Source.WALLET, 2L, 12550, Kind.INCOME, State.CONFIRMED, sender), receipt)
+        val load = providerPreview(Source.WALLET, 2L, WalletFixture.BANK, "", WalletFixture.receipt(WalletFixture.BANK))
+        assertEquals(Detection(Source.WALLET, 2L, 12550, Kind.LOAD, State.REVIEW, "NIC ASIA BANK LTD"), load)
+        assertEquals(100025L, wallet("You have received NPR.\u00a01,000.25 from Sample")?.value)
+        assertEquals(12550L, wallet("You have received NPR.125.5 from Sample")?.value)
+        assertNull(wallet("You have received NPR.5 from Sample"))
+        assertNull(wallet("You have received NPR. .50 from Sample"))
+        assertNull(bank("You have received NPR. 125.5 from Sample"))
+    }
+
+    @Test fun explicitWalletTransfersAreOutgoing() {
+        val transfer = Detection(Source.WALLET, 2L, 4600, Kind.WALLET_TRANSFER, State.CONFIRMED, "Test Recipient")
+        assertEquals(transfer, wallet(WalletFixture.TRANSFER))
+        assertEquals(transfer, wallet("You have transferred Rs. 46 to Test Recipient from your eSewa account."))
+        assertEquals(transfer, wallet("You have transferred Rs. 46 from your eSewa account to Test Recipient."))
+        assertEquals(Kind.INCOME, wallet("Money transferred from Test Sender. NPR. 46.0")?.kind)
+    }
+
+    @Test fun completedWalletTransactionsDebitTheMerchantAmount() {
+        for (name in listOf("Fonepay Payment", "Example Cinema", "नमुना पसल")) {
+            val body = WalletFixture.purchase(name)
+            val expected = Detection(Source.WALLET, 2L, 8300, Kind.PAYMENT, State.CONFIRMED, name)
+            assertEquals(expected, providerPreview(Source.WALLET, 2L, name, body, ""))
+            assertEquals(expected, providerPreview(Source.WALLET, 2L, "eSewa", "Dear Demo,…", body))
+            assertEquals(expected, wallet(body.replace("Rs. 83.0", "NPR.\n८३.००")))
+        }
+        val privateLabel = wallet(WalletFixture.purchase("Account 123456"))
+        assertEquals("", privateLabel?.merchant)
+        assertNull(bank(WalletFixture.purchase("Example Cinema")))
+    }
+
+    @Test fun walletTransactionNeedsACompleteUnambiguousPreview() {
+        val body = WalletFixture.purchase("Example Cinema")
+        for (replacement in listOf("failed", "pending", "not completed", "reversed", "scheduled", "…")) {
+            assertNull(wallet(body.replace("successfully completed", replacement)))
+        }
+        assertNull(wallet("Your transaction of Rs. 83.0 for Example Cinema"))
+        assertNull(wallet("Your transaction of Rs. 83.0 for Example Cinema. Another task has been successfully completed."))
+        assertNull(wallet(body.replace("83.0", "83.015")))
+        assertNull(wallet(body.replace("83.0", "83.0 or NPR. 50")))
+        assertNull(wallet(body.replace("Rs.", "USD")))
+        assertNull(wallet(body.replace("Dear Demo", "OTP")))
+        assertNull(wallet(body.replace("completed.", "completed with errors.")))
+        assertNull(providerPreview(Source.WALLET, 2L, "Money received", "", body))
+        assertNull(providerPreview(Source.WALLET, 2L, "eSewa", "Received NPR. 83.0", body))
+        assertNull(providerPreview(Source.WALLET, 2L, "eSewa", body.replace("83.0", "84.0"), body))
+        assertNull(providerPreview(Source.WALLET, 2L, "Payment failed", "", body))
+    }
+
+    @Test fun aTruncatedWalletPreviewCannotOverrideTheExpandedAmount() {
+        val body = WalletFixture.purchase("Example Cinema")
+        fun expand(short: String) = providerPreview(Source.WALLET, 2L, "eSewa", short, body)
+        assertEquals(8300L, expand("Your transaction of Rs. 83.0 for Example…")?.value)
+        assertNull(expand("Your transaction of Rs. 95.0 for Example…"))
+        assertNull(expand("NPR. 90.0"))
+        assertNull(expand("You have received…"))
+    }
+
     @Test fun rejectConflictingOrSensitiveWalletPreviews() {
         fun preview(title: String, text: String, big: String) =
             providerPreview(Source.WALLET, 1L, title, text, big)
