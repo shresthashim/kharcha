@@ -13,7 +13,12 @@
     <string name="alert_confirm">Allow NICA_ALERT previews?</string>
     <string name="alert_consent">This replaces MoBank notifications with alerts from your default messaging app (%1$s).\n\nKharcha checks sender labels on new and active notifications, reads NICA_ALERT previews and saves clear debits and credits automatically. It never opens your inbox or saves message text.\n\nSender labels can be imitated. Check unexpected entries against your statement.</string>
     <string name="alert_access">Grant notification access to use bank alerts.</string>
-    <string name="alert_unavailable">Choose a default SMS app in Android settings to use bank alerts.</string>
+    <string name="alert_unavailable">Kharcha couldn’t verify your default SMS app.</string>
+    <string name="alert_unverified_paused">Alerts paused. Kharcha couldn’t verify your default SMS app.</string>
+    <string name="alert_retry">Check again</string>
+    <string name="alert_defaults">Default apps</string>
+    <string name="alert_default_help">In Android Settings, check Apps → Default apps → SMS app. Return here to retry.</string>
+    <string name="alert_changed">Your default SMS app changed. Turn on alerts again to review the new app.</string>
     <string name="alert_paused">Paused because your default SMS app changed. Turn this off and back on to approve the new app.</string>
     <string name="alert_waiting">Waiting for a visible NICA_ALERT notification. Keep message previews on.</string>
     <string name="alert_detected">Last alert this session</string>

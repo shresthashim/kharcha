@@ -65,12 +65,26 @@ if listener_actions != ["android.service.notification.NotificationListenerServic
 queries = manifest.findall("queries/*")
 packages = {node.get(ns + "name") for node in queries
             if node.tag == "package" and len(node) == 0 and len(node.attrib) == 1}
-intents = [node for node in queries if node.tag == "intent"]
-if packages != {"com.f1soft.esewa", "com.f1soft.nicasiamobilebanking"} or len(queries) != 3:
+if packages != {"com.f1soft.esewa", "com.f1soft.nicasiamobilebanking"} or len(queries) != 4:
     sys.exit("Unexpected package visibility")
-if (len(intents) != 1 or intents[0].attrib or len(intents[0]) != 1 or
-        intents[0][0].tag != "action" or len(intents[0][0]) != 0 or
-        intents[0][0].attrib != {ns + "name": "android.provider.Telephony.SMS_DELIVER"}):
+expected_queries = {
+    "android.provider.Telephony.SMS_DELIVER": None,
+    "android.intent.action.SENDTO": "smsto",
+}
+for intent in (node for node in queries if node.tag == "intent"):
+    actions = intent.findall("action")
+    if intent.attrib or len(actions) != 1 or any(len(child) for child in intent):
+        sys.exit("Invalid messaging app query")
+    action = actions[0].get(ns + "name")
+    if action not in expected_queries or len(actions[0].attrib) != 1:
+        sys.exit("Unexpected messaging action")
+    scheme = expected_queries.pop(action)
+    data = intent.findall("data")
+    if len(intent) != 1 + len(data) or [node.attrib for node in data] != (
+        [] if scheme is None else [{ns + "scheme": scheme}]
+    ):
+        sys.exit("Unexpected messaging query scope")
+if expected_queries:
     sys.exit("Unexpected app query for the default messaging app")
 if any(action.get(ns + "name", "").startswith("android.provider.Telephony.")
        for action in app.findall(".//action")):

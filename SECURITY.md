@@ -14,7 +14,7 @@ The SHA-256 fingerprint of the **public signing certificate** is
 E1:28:59:77:9F:4B:70:44:58:C0:9D:BF:69:1F:A7:39:EC:41:42:C7:F3:E9:A5:81:FF:44:1C:10:30:BB:57:BA
 ```
 
-With Android Build Tools installed, use `apksigner verify --print-certs Kharcha-0.1.2.apk` to check the signer. Ignore punctuation and case when comparing the certificate digest. Verify the file itself using the [0.1.2 checksum](https://github.com/shresthashim/kharcha/releases/download/v0.1.2/Kharcha-0.1.2.apk.sha256) on the [prerelease page](https://github.com/shresthashim/kharcha/releases/tag/v0.1.2). The checksum changes as the APK changes. The certificate identifies the signer across updates.
+With Android Build Tools installed, use `apksigner verify --print-certs Kharcha-0.1.3.apk` to check the signer. Ignore punctuation and case when comparing the certificate digest. Verify the file itself using the [0.1.3 checksum](https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk.sha256) on the [prerelease page](https://github.com/shresthashim/kharcha/releases/tag/v0.1.3). The checksum changes as the APK changes. The certificate identifies the signer across updates.
 
 Keep the signing key and password private and backed up separately. Follow [Android’s signing guidance](https://developer.android.com/studio/publish/app-signing). No private key or password belongs in a source archive, workflow output or release asset. A compromised OS or unlocked debug environment is outside the protection boundary.
 
@@ -22,7 +22,9 @@ Keep the signing key and password private and backed up separately. Follow [Andr
 
 By default Kharcha accepts only the [eSewa app](https://play.google.com/store/apps/details?id=com.f1soft.esewa) and [NIC ASIA MoBank](https://play.google.com/store/apps/details?id=com.f1soft.nicasiamobilebanking) in the current Android profile. It rejects other packages before reading their notifications. On Android 10 and later the posting package must also match. Package names do not establish who signed an app.
 
-**NIC ASIA text alerts** is off by default. Opting in replaces the MoBank notification source with the specific messaging app approved on this phone. Android's [default SMS package lookup](https://developer.android.com/reference/android/provider/Telephony.Sms#getDefaultSmsPackage(android.content.Context)) requires a package visibility query. Kharcha has no SMS receiver or inbox access. The app stores the approved package name in private settings. A change of default app pauses matching.
+**NIC ASIA text alerts** is off by default. Opting in replaces the MoBank notification source with the specific messaging app approved on this phone. Kharcha checks notification access and Android's [default SMS package](https://developer.android.com/reference/android/provider/Telephony.Sms#getDefaultSmsPackage(android.content.Context)) again when you confirm. It stores the approved package name in private settings. If the default changes or Android cannot verify it, bank alerts pause.
+
+The manifest declares [package visibility](https://developer.android.com/training/package-visibility/declaring) for SMS delivery and apps that handle `smsto:` links. This helps Android identify the current default. Handling a link alone never qualifies an app for capture. Kharcha has no SMS receiver or inbox access and sends no messages.
 
 For this source, Kharcha checks the notification title for the exact sender label `NICA_ALERT` before reading the preview. It skips group summaries, mixed senders, hidden content and unsupported formats. A label can be imitated. Confirm unexpected payments in your bank records. The ledger receives structured fields and opaque replay markers. It never receives account digits, remarks or message text from this path. The latest text alert time shown in Tracking health lives in memory.
 

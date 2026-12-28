@@ -39,7 +39,9 @@ A bound service confirms the Android connection. Real provider behavior requires
 
 Use [the generated bank example](app/src/sharedTest/java/np/kharcha/AlertFixture.kt) and the isolated [callback tests](app/src/androidTest/java/np/kharcha/BankCaptureTest.kt). The test host creates synthetic Android notifications and an in-memory ledger. It needs no SMS access, financial accounts or provider login.
 
-1. Check setup with only a default messaging app available. Confirm the bank switch starts off. Cancel once, enable it, change the default app, then turn it off. Check the listener, direct provider status and separate session indicator.
+1. On a disposable Android 14 emulator, try a built-in messaging app, a separately installed test default and no default. Compare the package shown during consent with `adb shell cmd role get-role-holders --user 0 android.app.role.SMS`. The compiled manifest audit requires the `SMS_DELIVER` query and a `SENDTO` query scoped to `smsto`.
+   - Tap **Check again** after a failed lookup. Granting access or discovering an app must leave alerts off.
+   - Change the default or revoke access during confirmation. Verify Kharcha discards consent. After approval, change the default again and verify that capture pauses and opt-out still works. On the test emulator, confirm the previous app can still post synthetic notifications before testing rejection.
 2. Exercise exact and near-match sender labels, wrong packages, a second profile, revocation, opt-out during processing, truncated previews, grouped updates and a hidden body. Require a complete supported bank movement. Check the last visible transaction in a stacked preview.
 3. Post equal debits and credits at one instant. Confirm both once. Replay after editing and deletion. Import matching PDF rows in each order. Retain independent manual entries and distinct balance rows.
 4. Check eSewa QR payments, receipts, completed purchases, transfers, unknown direction, failed and scheduled events, conflicting previews and one-time codes. Confirm that eSewa text in Messages cannot enter the wallet ledger.
@@ -59,8 +61,8 @@ Keep the private key and password outside the checkout. Use the same signing ide
 export KHARCHA_KEYSTORE=/private/path/to/kharcha.p12
 bash scripts/sign_release.sh
 cd build/deliverables
-sha256sum -c Kharcha-0.1.2.apk.sha256
-apksigner verify --verbose --print-certs Kharcha-0.1.2.apk
+sha256sum -c Kharcha-0.1.3.apk.sha256
+apksigner verify --verbose --print-certs Kharcha-0.1.3.apk
 ```
 
 The script verifies the manifest, signature, 16 KiB ZIP alignment and four CPU architectures. Compare the signer against [the published certificate fingerprint](SECURITY.md). Retain the R8 mapping privately with the build record.
