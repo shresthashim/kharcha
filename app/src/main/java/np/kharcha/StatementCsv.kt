@@ -1,6 +1,5 @@
 package np.kharcha
 
-import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.ByteBuffer
@@ -36,17 +35,12 @@ object StatementCsv {
     private val ref = Regex("[A-Za-z0-9][A-Za-z0-9_./-]{0,63}")
     private val formula = setOf('=', '+', '-', '@', '＝', '＋', '－', '＠')
 
-    fun read(input: InputStream, now: Long): List<StatementRow> {
-        val bytes = ByteArrayOutputStream()
-        val buffer = ByteArray(8192)
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) break
-            if (read == 0 || read + bytes.size() > MAX_BYTES) throw StatementProblem("Choose a CSV up to 2 MiB.")
-            bytes.write(buffer, 0, read)
-        }
+    fun read(input: InputStream, now: Long): List<StatementRow> =
+        parse(input.readLimited(MAX_BYTES, "Choose a CSV up to 2 MiB."), now)
+
+    internal fun parse(bytes: ByteArray, now: Long): List<StatementRow> {
         val text = try {
-            Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes.toByteArray())).toString().removePrefix("\uFEFF")
+            Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString().removePrefix("\uFEFF")
         } catch (_: CharacterCodingException) {
             throw StatementProblem("Save the CSV as UTF-8.")
         }

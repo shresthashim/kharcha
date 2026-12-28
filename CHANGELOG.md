@@ -1,10 +1,21 @@
 # Release notes
 
-## [0.1.0](https://github.com/shresthashim/kharcha/releases/tag/v0.1.0) · Android prerelease
+## [0.1.1](https://github.com/shresthashim/kharcha/releases/tag/v0.1.1) · Android prerelease
+
+**Android 9 or newer** · Version code 3
+
+[Download the signed APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.1/Kharcha-0.1.1.apk) · [SHA-256 checksum](https://github.com/shresthashim/kharcha/releases/download/v0.1.1/Kharcha-0.1.1.apk.sha256) · [Verify the signer](SECURITY.md#verify-the-android-package)
+
+- Import original eSewa Excel statements and NIC ASIA MoBank text PDFs alongside [Kharcha CSV](STATEMENTS.md).
+- Choose up to four files in one visit to Android's file picker. Preview new amounts and inspect skipped matches before confirming.
+- Check status, record counts and running balances before saving. Reconcile overlapping reports and keep prior edits and deletions.
+- Open the importer from an empty Home screen. Install over signed version 0.1.0 to keep your existing ledger.
+
+## 0.1.0 · First Android prerelease
 
 **Android 9 or newer** · NPR · English · Nepal time · Version code 2
 
-The first shareable build is a signed universal APK for ARM and x86 devices. [Download the APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.0/Kharcha-0.1.0.apk) and [verify the download](SECURITY.md#verify-the-android-package).
+The first shareable build introduced a signed universal APK for ARM and x86 devices.
 
 ### Record and correct payments
 
@@ -26,4 +37,4 @@ The first shareable build is a signed universal APK for ARM and x86 devices. [Do
 
 ### What still needs checking
 
-The [automated checks](PROGRESS.md) use synthetic data. Real provider notifications, physical biometric sensors and manufacturer file pickers remain unverified. Provider-specific Excel files are unsupported. See [known limitations](KNOWN_LIMITATIONS.md) before relying on automatic capture.
+The [automated checks](PROGRESS.md) use synthetic data. Real provider notifications, physical biometric sensors and manufacturer file pickers remain unverified. Version 0.1.0 accepted only CSV imports. See [known limitations](KNOWN_LIMITATIONS.md) before relying on automatic capture.

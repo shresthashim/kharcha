@@ -9,7 +9,7 @@ flowchart TD
     B -->|Yes| D["Screen and parse supported fields"]
     D -->|Unsafe or unsupported| E["Discard"]
     D -->|Recognized| F["Check receipts and transfer evidence"]
-    G["Local CSV preview"] -->|Confirm| F
+    G["Local Excel, MoBank PDF or CSV preview"] -->|Confirm| F
     H["Manual entry or correction"] --> I["Room transaction"]
     F --> I
     I --> J["SQLCipher ledger"]
@@ -26,7 +26,7 @@ flowchart TD
 | Encrypted data and migrations | [Vault](app/src/main/java/np/kharcha/Vault.kt) · [Database](app/src/main/java/np/kharcha/Database.kt) · [Room schemas](app/schemas) |
 | Replay handling and accounting | [Ledger](app/src/main/java/np/kharcha/Ledger.kt) · [Transfers](app/src/main/java/np/kharcha/Transfers.kt) · [Totals](app/src/main/java/np/kharcha/Totals.kt) · [Insights](app/src/main/java/np/kharcha/Insights.kt) |
 | Manual entries and batch actions | [Editor](app/src/main/java/np/kharcha/Correction.kt) · [History](app/src/main/java/np/kharcha/Browse.kt) · [BatchEdit](app/src/main/java/np/kharcha/BatchEdit.kt) |
-| Documents | [DocumentModel](app/src/main/java/np/kharcha/DocumentModel.kt) · [CSV](app/src/main/java/np/kharcha/StatementCsv.kt) · [Reconciliation](app/src/main/java/np/kharcha/Statements.kt) · [PDF](app/src/main/java/np/kharcha/Report.kt) |
+| Documents | [DocumentModel](app/src/main/java/np/kharcha/DocumentModel.kt) · [Format detection](app/src/main/java/np/kharcha/StatementFile.kt) · [Reconciliation](app/src/main/java/np/kharcha/Statements.kt) · [PDF export](app/src/main/java/np/kharcha/Report.kt) |
 
 ## Application and session
 
@@ -60,6 +60,12 @@ Both legs remain in history. Changing one leg’s amount, date, type or status, 
 
 ## Local documents
 
-Android's [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files) supplies one document URI. The authenticated UI starts the operation with the application resolver. An in-memory request survives a temporary lock and disappears on process death. The app never serializes the URI or preview.
+Android's [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files) supplies up to four input URIs or one export destination. The authenticated UI validates every returned URI before opening any stream. An in-memory request survives a temporary lock and disappears on process death. The app never serializes the URIs or preview.
 
-CSV imports validate the [documented format](STATEMENTS.md) and compare identities against the file and ledger. Confirmation repeats the comparison in the insertion transaction. Export attaches portable identities to the original entries. A CSV import does not advance notification health. Android [PdfDocument](https://developer.android.com/reference/android/graphics/pdf/PdfDocument) draws a local report using the same period and confirmed-entry metrics as Analytics.
+[StatementFile](app/src/main/java/np/kharcha/StatementFile.kt) reads one bounded input at a time on the I/O dispatcher. The signature selects the reader. Each reader must recognize the [documented layout](STATEMENTS.md).
+
+- [eSewa](app/src/main/java/np/kharcha/EsewaStatement.kt) maps a single BIFF8 workbook or OOXML worksheet into named columns. It handles Excel date systems, checks completed references, totals and counts, and reports unsettled records separately.
+- [MoBank](app/src/main/java/np/kharcha/MobankStatement.kt) reads literal text cells in PDF page order. It checks NPR, statement dates, continuous serial numbers and both opening and closing balances. The issuer requires user verification.
+- Both readers compare debit and credit movements with the running balance in original or reversed order. They produce the same in-memory rows as [Kharcha CSV](app/src/main/java/np/kharcha/StatementCsv.kt). A malformed selection produces no partial preview or writes.
+
+The preview compares identities across all rows and the ledger. Confirmation repeats the comparison inside one insertion transaction. Imports leave notification health unchanged. CSV export attaches portable identities to the original entries. Android [PdfDocument](https://developer.android.com/reference/android/graphics/pdf/PdfDocument) draws a local report using the same period and confirmed-entry metrics as Analytics.

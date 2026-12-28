@@ -26,9 +26,13 @@ internal class DeviceStreams(private val resolver: ContentResolver) : DocumentSt
 internal sealed interface DocumentStep {
     data object Idle : DocumentStep
     class Picking(val task: DocumentTask, val dates: Dates?) : DocumentStep
-    class Chosen(val request: Picking, val uri: Uri) : DocumentStep
+    class Chosen(val request: Picking, val uris: List<Uri>) : DocumentStep
     data object Working : DocumentStep
-    class Preview(val statement: StatementPreview) : DocumentStep
+    class Preview(
+        val statement: StatementPreview,
+        val formats: List<StatementFormat>,
+        val unsettled: Int
+    ) : DocumentStep
     class Message(val title: String, val text: String, val error: Boolean = false) : DocumentStep
 }
 
@@ -53,13 +57,17 @@ internal class DocumentModel(
         }
     }
 
-    fun returned(uri: Uri?) {
+    fun returned(uris: List<Uri>) {
         val request = step as? DocumentStep.Picking ?: return
         step = when {
-            uri == null -> DocumentStep.Idle
-            !onDevice(uri) -> DocumentStep.Message("Choose on-device storage",
+            uris.isEmpty() -> DocumentStep.Idle
+            uris.size > MAX_IMPORT_FILES -> DocumentStep.Message("Too many files",
+                "Choose up to $MAX_IMPORT_FILES statements at a time.", true)
+            request.task != DocumentTask.IMPORT && uris.size != 1 ->
+                DocumentStep.Message("Choose one file", "Select a single destination for the export.", true)
+            !uris.all(::onDevice) -> DocumentStep.Message("Choose on-device storage",
                 "Use Downloads or a folder on this device. Kharcha cannot open this location.", true)
-            else -> DocumentStep.Chosen(request, uri)
+            else -> DocumentStep.Chosen(request, uris.distinct())
         }
     }
 
@@ -70,24 +78,41 @@ internal class DocumentModel(
     fun process(rows: List<Entry>) {
         val choice = step as? DocumentStep.Chosen ?: return
         run {
-            val uri = choice.uri
             when (choice.request.task) {
-                DocumentTask.IMPORT -> {
-                    val parsed = files.input(uri).use { StatementCsv.read(it, System.currentTimeMillis()) }
-                    DocumentStep.Preview(ledger.preview(parsed))
-                }
+                DocumentTask.IMPORT -> preview(choice.uris)
                 DocumentTask.CSV -> {
                     ledger.prepareExport(rows)
-                    files.output(uri).use { StatementCsv.write(rows, it) }
+                    files.output(choice.uris.single()).use { StatementCsv.write(rows, it) }
                     DocumentStep.Message("CSV saved", "Keep your file private. It includes notes and transaction details.")
                 }
                 DocumentTask.PDF -> {
                     val report = rows.metrics(checkNotNull(choice.request.dates))
-                    files.output(uri).use { renderer.write(report, it) }
+                    files.output(choice.uris.single()).use { renderer.write(report, it) }
                     DocumentStep.Message("PDF saved", "Your spending report includes confirmed entries for the chosen dates.")
                 }
             }
         }
+    }
+
+    private suspend fun preview(uris: List<Uri>): DocumentStep.Preview {
+        val now = System.currentTimeMillis()
+        val rows = mutableListOf<StatementRow>()
+        val formats = mutableListOf<StatementFormat>()
+        var skipped = 0
+        for ((index, uri) in uris.withIndex()) {
+            val parsed = try {
+                files.input(uri).use { StatementFile.read(it, now) }
+            } catch (e: StatementProblem) {
+                if (uris.size == 1) throw e
+                throw StatementProblem("File ${index + 1} of ${uris.size}. ${e.reason}")
+            }
+            skipped += parsed.skipped
+            statementCheck(rows.size + parsed.rows.size + skipped <= StatementCsv.MAX_ROWS,
+                "Select up to 5,000 transactions in total.")
+            formats.add(parsed.format)
+            rows.addAll(parsed.rows)
+        }
+        return DocumentStep.Preview(ledger.preview(rows), formats, skipped)
     }
 
     fun confirm() {

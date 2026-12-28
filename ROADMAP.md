@@ -1,6 +1,6 @@
 # Roadmap
 
-The [0.1.0 prerelease](CHANGELOG.md) brings together manual tracking, optional notification capture, reports and on-device storage. See [Progress](PROGRESS.md) for completed work.
+The [0.1.1 prerelease](CHANGELOG.md) adds direct eSewa Excel and NIC ASIA MoBank PDF imports to manual tracking, optional notification capture and reports. See [Progress](PROGRESS.md) for completed work.
 
 ## Before a stable release
 
@@ -12,4 +12,4 @@ The [0.1.0 prerelease](CHANGELOG.md) brings together manual tracking, optional n
 ## Later improvements
 
 - Complete string resource extraction. Review Nepali translations with native speakers before enabling the locale.
-- Add spreadsheet mappings only when verified provider formats and safe synthetic fixtures are available. Check amounts, directions, dates, fees and duplicate handling before accepting a new format.
+- Test [statement imports](STATEMENTS.md) across additional export versions and multi-page layouts. Reproduce each variation with synthetic fixtures and check balances, fees, dates and duplicates before widening support.

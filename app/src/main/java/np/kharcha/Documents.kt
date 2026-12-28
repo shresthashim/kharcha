@@ -1,6 +1,7 @@
 package np.kharcha
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -8,6 +9,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -18,7 +21,7 @@ internal fun Documents(view: Dashboard, model: DocumentModel, picker: (DocumentT
     BackHandler(phase is DocumentStep.Preview || phase is DocumentStep.Message) { model.reset() }
     when (phase) {
         DocumentStep.Idle -> DocumentOptions(view) { task, range -> model.choose(task, range, picker) }
-        is DocumentStep.Preview -> StatementReview(phase.statement, model::confirm, model::reset)
+        is DocumentStep.Preview -> StatementReview(phase, model::confirm, model::reset)
         is DocumentStep.Message -> Page {
             Emblem(if (phase.error) R.drawable.ic_circle_alert to Accent.AMBER else R.drawable.ic_circle_check to Accent.MINT, 52.dp)
             Spacer(Modifier.height(18.dp))
@@ -52,16 +55,23 @@ private fun DocumentOptions(view: Dashboard, request: (DocumentTask, Dates?) -> 
     }
     Page {
         Title(stringResource(R.string.documents))
-        Section(stringResource(R.string.statement_import))
+        Spacer(Modifier.height(20.dp))
         SurfaceGroup {
-            Shortcut(R.drawable.ic_file_down, stringResource(R.string.choose_csv), stringResource(R.string.preview_hint)) {
-                request(DocumentTask.IMPORT, null)
+            FileFormats(StatementFormat.entries)
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                Primary(stringResource(R.string.choose_statements)) { request(DocumentTask.IMPORT, null) }
+                Spacer(Modifier.height(10.dp))
+                Caption(pluralStringResource(R.plurals.preview_hint, MAX_IMPORT_FILES, MAX_IMPORT_FILES))
             }
         }
         Link(stringResource(if (formatVisible) R.string.hide_format else R.string.show_format)) {
             formatVisible = !formatVisible
         }
         if (formatVisible) {
+            Caption(stringResource(R.string.statement_guide))
+            Spacer(Modifier.height(8.dp))
+            Caption(stringResource(R.string.statement_limits))
+            Spacer(Modifier.height(12.dp))
             Caption(stringResource(R.string.csv_format))
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.csv_example), style = MaterialTheme.typography.bodySmall)
@@ -95,25 +105,119 @@ private fun DocumentOptions(view: Dashboard, request: (DocumentTask, Dates?) -> 
 }
 
 @Composable
-private fun StatementReview(preview: StatementPreview, confirm: () -> Unit, cancel: () -> Unit) {
+private fun FileFormats(formats: List<StatementFormat>) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val xls = StatementFormat.ESEWA_XLS in formats
+        val xlsx = StatementFormat.ESEWA_XLSX in formats
+        if (xls || xlsx) {
+            val label = when {
+                xls && xlsx -> stringResource(R.string.esewa_excel)
+                xls -> "XLS"
+                else -> "XLSX"
+            }
+            FileFormat(Source.WALLET.label, label) { SourceMark(Source.WALLET, 32.dp) }
+        }
+        if (StatementFormat.MOBANK_PDF in formats) {
+            FileFormat(stringResource(R.string.mobank), "PDF") { SourceMark(Source.BANK, 32.dp) }
+        }
+        if (StatementFormat.CSV in formats) {
+            FileFormat("Kharcha", "CSV") {
+                Image(painterResource(R.drawable.kharcha), null, Modifier.size(32.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun FileFormat(provider: String, extension: String, mark: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        mark()
+        Text(provider, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
+            Text(extension, Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+    }
+}
+
+@Composable
+private fun PreviewCounts(phase: DocumentStep.Preview) {
+    val counts = listOfNotNull(
+        stringResource(R.string.new_entries) to phase.statement.newCount,
+        stringResource(R.string.skipped_matches) to phase.statement.duplicates,
+        if (phase.unsettled > 0) stringResource(R.string.skipped_unsettled) to phase.unsettled else null
+    )
+    if (LocalDensity.current.fontScale > 1.16f) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for ((label, count) in counts) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Caption(label, Modifier.weight(1f))
+                    Text(count.toString(), style = MaterialTheme.typography.titleSmall)
+                }
+            }
+        }
+    } else {
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((label, count) in counts) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(count.toString(), style = MaterialTheme.typography.titleLarge)
+                    Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewSummary(phase: DocumentStep.Preview) {
+    val preview = phase.statement
+    val providerFile = phase.formats.any { it != StatementFormat.CSV }
+    SurfaceGroup {
+        if (providerFile) {
+            FileFormats(phase.formats)
+            HorizontalDivider(thickness = .5.dp)
+        }
+        PreviewCounts(phase)
+        if (providerFile && preview.newCount > 0) {
+            HorizontalDivider(thickness = .5.dp)
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Fact(stringResource(R.string.outgoing_new), money(preview.debits))
+                Fact(stringResource(R.string.incoming_new), money(preview.credits))
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    val hints = listOfNotNull(
+        if (StatementFormat.MOBANK_PDF in phase.formats) stringResource(R.string.verify_pdf_source) else null,
+        if (providerFile && preview.newCount > 0) stringResource(R.string.amount_hint) else null
+    )
+    Caption(if (hints.isEmpty()) stringResource(R.string.review_hint) else hints.joinToString(" "))
+}
+
+@Composable
+private fun StatementReview(phase: DocumentStep.Preview, confirm: () -> Unit, cancel: () -> Unit) {
+    val preview = phase.statement
+    var showMatches by remember(phase) { mutableStateOf(preview.newCount == 0) }
+    val shown = remember(phase, showMatches) {
+        if (showMatches) preview.rows else preview.rows.filterNot { it.duplicate }
+    }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxSize().padding(horizontal = edge)) {
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 16.dp)) {
                 item {
                     Title(stringResource(R.string.preview_statement))
                     Spacer(Modifier.height(14.dp))
-                    SurfaceGroup {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                            Fact(stringResource(R.string.new_entries), preview.newCount.toString())
-                            HorizontalDivider(thickness = .5.dp)
-                            Fact(stringResource(R.string.skipped_matches), preview.duplicates.toString())
+                    PreviewSummary(phase)
+                    if (preview.newCount > 0 && preview.duplicates > 0) {
+                        Link(stringResource(if (showMatches) R.string.hide_matches else R.string.show_matches)) {
+                            showMatches = !showMatches
                         }
                     }
-                    Spacer(Modifier.height(14.dp))
-                    Caption(stringResource(R.string.review_hint))
                     Spacer(Modifier.height(8.dp))
                 }
-                items(preview.rows, key = { it.item.number }) { line -> StatementLine(line) }
+                items(shown) { line -> StatementLine(line) }
             }
             HorizontalDivider()
             Spacer(Modifier.height(12.dp))
@@ -132,13 +236,26 @@ private fun StatementLine(line: PreviewLine) {
     val item = line.item
     val entry = item.detection
     val style = MaterialTheme.typography
-    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    val signed = (if (entry.kind.incoming) "+" else "−") + money(entry.value)
+    val ink = MaterialTheme.colorScheme
+    val amountColor = when {
+        line.duplicate || entry.state == State.EXCLUDED -> ink.onSurfaceVariant
+        entry.kind.incoming && !entry.kind.transfer -> ink.primary
+        else -> ink.onSurface
+    }
+    val stacked = LocalDensity.current.fontScale > 1.16f || signed.length > 15
+    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         SourceMark(entry.source, 36.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(entry.merchant.ifBlank { entry.kind.label }, style = style.titleSmall)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(entry.merchant.ifBlank { entry.kind.label }, Modifier.weight(1f), style = style.titleSmall)
+                if (!stacked) Text(signed, style = style.titleSmall, color = amountColor)
+            }
+            if (stacked) Text(signed, style = style.titleSmall, color = amountColor)
             Caption(entry.source.label + " · " + recordedTime(entry.time))
-            val summary = listOfNotNull(entry.kind.label, item.category?.label, entry.reference.ifEmpty { null })
-            Caption(summary.joinToString(" · "))
+            val summary = listOfNotNull(entry.kind.label.takeIf { entry.merchant.isNotBlank() },
+                item.category?.label, entry.reference.ifEmpty { null })
+            if (summary.isNotEmpty()) Caption(summary.joinToString(" · "))
             if (item.note.isNotBlank()) Caption(item.note)
             val status = when {
                 line.duplicate -> R.string.skipped
@@ -146,9 +263,6 @@ private fun StatementLine(line: PreviewLine) {
                 entry.state == State.REVIEW -> R.string.in_review
                 else -> null
             }
-            val signed = (if (entry.kind.incoming) "+" else "−") + money(entry.value)
-            Text(signed, style = style.titleSmall, color = if (line.duplicate) MaterialTheme.colorScheme.onSurfaceVariant
-                else if (entry.kind.incoming) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
             if (status != null) Text(stringResource(status), color = Accent.AMBER.ink(), style = style.labelLarge)
         }
     }

@@ -28,4 +28,8 @@ Lock the screen independently of the database. Background recording must work wh
 
 ## Documents
 
-Use a bounded, documented UTF-8 CSV with preview and a second identity check at commit time. Wait for verified provider layouts before adding spreadsheet readers. Restrict the Android file picker to local document providers. CSV preserves transaction details. The one-page A4 PDF shares aggregate figures without individual merchant names. See [the CSV specification](STATEMENTS.md).
+Accept the [documented formats](STATEMENTS.md) through the local Android file picker. Detect file types by their contents because some phone file managers supply generic MIME types. Keep the eSewa Excel and MoBank PDF readers specific to known statement structures. Validate totals and balances before showing the preview. The PDF title and columns alone cannot identify the issuer, so the preview asks the user to check the source.
+
+Compare identities across all selected files and the ledger. Recheck them in a single database transaction on confirmation. MoBank statements lack a transaction reference. Include the ending balance of each posting in a digest so overlapping reports can match even after pagination and row numbers change. Keep raw account details and balances out of the imported entries.
+
+CSV preserves transaction details. The one-page A4 PDF shares aggregate figures without individual merchant names.

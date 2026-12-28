@@ -1,21 +1,49 @@
-# Move entries and export reports
+# Import statements and export reports
 
-Kharcha uses a neutral CSV format. Only import settled transactions from files you control. The examples below are synthetic. No provider-specific spreadsheet layout has been validated.
+**[Kharcha 0.1.1](https://github.com/shresthashim/kharcha/releases/tag/v0.1.1)** imports eSewa Excel, NIC ASIA MoBank PDF and [Kharcha CSV](#prepare-a-kharcha-csv). If you see only **Choose CSV file**, [download the update](https://github.com/shresthashim/kharcha/releases/download/v0.1.1/Kharcha-0.1.1.apk) and install it over the signed app. Keep Kharcha installed to preserve your ledger. Check your version in **Settings → About Kharcha**.
+
+## Import from your phone
+
+1. Save the original statements in **Downloads** on your phone. Keep the original filenames and extensions. You can import either provider on its own.
+2. Open **Settings → Import and export → Choose statements**. On an empty Home screen, **Import a statement** opens the same page.
+3. Tap one file or long-press to select several. You can mix up to **4 files**, each up to **2 MiB**, with **5,000 transactions in total**. Unsettled entries count toward the limit.
+4. Check each source and scroll through the preview. **New debits** and **New credits** include transfers and exclude known matches. Confirm the PDF came from NIC ASIA MoBank. The layout alone cannot establish the issuer.
+5. Tap **Import** to save all new entries together or **Cancel** to leave your ledger unchanged. Open **Transactions** and check **Review** for possible repeats and unmatched transfers.
+
+<p align="center">
+  <a href="docs/screenshots/documents.png"><img src="docs/screenshots/documents.png" width="31%" alt="Choose statements on a phone"></a>
+  <a href="docs/screenshots/provider-statement.png"><img src="docs/screenshots/provider-statement.png" width="31%" alt="Combined wallet and bank preview with example debit and credit totals"></a>
+  <a href="docs/screenshots/provider-statement-night.png"><img src="docs/screenshots/provider-statement-night.png" width="31%" alt="The same synthetic statement in dark mode"></a>
+</p>
+
+## Supported statements
+
+| Source | What to choose | What Kharcha checks |
+| --- | --- | --- |
+| eSewa | **Statement Report** as the original Excel 97–2003 `.xls` or a single-sheet `.xlsx` with the same columns | Reference Code, Date Time, Description, Dr., Cr., Status, Balance (NPR), the totals and any reported transaction counts. Channel is optional. |
+| NIC ASIA MoBank | The original **Electronic Account Statement** in NPR as an unlocked `.pdf` with selectable text | Transaction Date, Description, Withdraw, Deposit, Balance and sequential S.N values. The report must include both opening and closing balances. |
+| Kharcha | A [UTF-8 CSV](#prepare-a-kharcha-csv) in the format below | Required columns, Nepal dates and times, valid payment types, positive amounts and record identities. |
+
+Kharcha reads the file contents, so a second dot in a PDF filename is fine. The eSewa reader imports completed payments and shows how many pending, failed or otherwise unsettled rows it skipped. Unknown statuses stop the import. Both readers check running balances in statement order or its reverse. Balance rows never become payments.
+
+**If a file fails**, the whole selection stays out of the ledger. Try one original file at a time. For a large report, request a shorter date range with its own totals. Avoid scans, screenshots, print-to-PDF copies, password-protected files, formulas and extra worksheets. Exported Kharcha spending PDFs are summaries and cannot be imported. Use [CSV](#prepare-a-kharcha-csv) or manual entry if a different layout cannot be read.
+
+Kharcha accepts only supported Android on-device document providers. If a file is unavailable, save a local copy in Downloads first. No provider login or notification access is needed. Keep financial documents private and never upload a real statement to the repository.
 
 ## Move from the evaluation build
 
 The signed app (`np.kharcha.app`) and the original debug app (`np.kharcha`) have separate storage. Installing one leaves the other in place. In the signed copy, **Settings → About Kharcha** shows the version and build number.
 
 1. In the older copy, turn off notification access through **Settings → Tracking health**. Open **Settings → Import and export → Save transactions as CSV**. Save the file in a private local folder.
-2. In the signed copy, select **Continue without access**, then **Settings → Import and export → Choose CSV file**. Check the preview and confirm the import.
+2. In the signed copy, select **Continue without access**, then open **Settings → Import and export**. Tap **Choose statements** (**Choose CSV file** in 0.1.0). Check the preview and confirm the import.
 3. Compare transaction counts and totals for the same date range. Check **Review** before confirming any uncertain entry. Recreate budgets, preferences and category rules you still need.
 4. Only enable notification access in the copy you want to keep using. Keep the original ledger until you have checked the transfer. Remove unneeded export files separately.
 
 A CSV transfers entries and edits. It cannot restore every setting or relationship. [Export scope](#export-scope) lists the omissions.
 
-## Prepare the file
+## Prepare a Kharcha CSV
 
-Use UTF-8, a single header row, commas and one transaction per record. Surround fields containing commas, quotes or line breaks with double quotes. Double embedded quotes. Files are limited to 2 MiB and 5,000 transactions. Import large files in smaller groups. Omit account numbers, identity information, bank credentials and notification content. Never upload a real statement to this repository.
+Use UTF-8, a single header row, commas and one transaction per record. Surround fields containing commas, quotes or line breaks with double quotes. Double embedded quotes. Omit account numbers, identity information, bank credentials and notification content.
 
 The four synthetic records below show one bank-to-wallet top-up and two purchases.
 
@@ -52,7 +80,9 @@ Use PAYMENT, QR, BANK_TRANSFER or WALLET_TRANSFER for outbound spending. Use INC
 
 ## Review and reconcile
 
-The preview shows the new records and the identities already known to the ledger. Nothing is inserted until confirmation. A matching reference is scoped to the payment source and the direction or fee. Conflicting amounts with the same reference need correction. Reference-free payments use the time, amount, source, type, normalized merchant and occurrence count. A close match can enter Review to avoid counting the same payment twice. A provider notification and a cash payment are different sources.
+If the preview contains both new entries and known ones, tap **Show skipped matches** to inspect the matches. Repeated statements can overlap. A reference identifies a payment within its source and direction. Fees have their own identities. Conflicting amounts with the same reference need correction.
+
+The MoBank layout has no transaction ID. Kharcha uses the timestamp, debit, credit and resulting balance to identify a bank entry even if its page or row number changes. It discards the balance after computing the identifier. Reference-free CSV rows use the time, amount, source, type, normalized merchant and occurrence count. A close match can enter Review. Compare manual entries and different file formats carefully, since they may lack a shared identifier.
 
 The app checks the preview again inside the database transaction. If the set of new records changes, preview again. Repeated imports do not update tracking health. A deleted entry keeps an opaque replay marker. Imported records can be corrected or deleted like detected records.
 
@@ -60,11 +90,7 @@ The app checks the preview again inside the database transaction. If the set of 
 
 CSV includes entries and their current edits, including notes, exclusions and review status. The app protects formula-like text when exporting to spreadsheets. Keep record IDs intact to avoid duplicating rows in the exporting ledger. Files omit raw notifications, balances, learned rules, transfer links, detection health, budgets, preferences and device keys. Importing into a fresh ledger cannot restore all app state. Treat every exported document as sensitive.
 
-## Using the Android file picker
-
-1. Open **Settings → Import and export → Choose CSV file**. Select a CSV in Downloads or a local folder. The picker is restricted to Android's built-in on-device document providers.
-2. Review the counts, payment sources, amounts, categories and notes. Scroll through every line. Go back or cancel to discard the preview. Confirm **Import** to add the new records together.
-3. Check **Transactions** and **Review**. Some records with similar time and amount or possible internal transfers need confirmation. A repeated import skips known identities.
+## Save a copy
 
 For a full CSV, choose **Save transactions as CSV** and a private local folder. The export contains every current entry. Split large exports by record with the same header before importing again if they exceed the import limits.
 

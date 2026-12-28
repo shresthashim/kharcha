@@ -1,12 +1,25 @@
 <resources>
     <string name="documents">Import and export</string>
-    <string name="documents_summary">CSV statements and PDF reports</string>
+    <string name="documents_summary">Excel, PDF and CSV statements</string>
     <string name="statement_import">Import a statement</string>
-    <string name="choose_csv">Choose CSV file</string>
-    <string name="preview_hint">Preview entries before adding them</string>
-    <string name="show_format">Which format can I use?</string>
-    <string name="hide_format">Hide CSV format</string>
-    <string name="csv_format">Use UTF-8 CSV with Nepal dates and times. Include the five columns below. Use PAYMENT for spending and INCOME for receipts. Supported sources are Cash, eSewa and NIC ASIA. Limit each file to 2 MiB and 5,000 entries.</string>
+    <string name="choose_statements">Choose statements</string>
+    <string name="import_sources">eSewa Excel, NIC ASIA PDF or Kharcha CSV</string>
+    <plurals name="preview_hint">
+        <item quantity="one">Preview one file before saving.</item>
+        <item quantity="other">Preview up to %1$d files before saving.</item>
+    </plurals>
+    <string name="show_format">How to prepare your files</string>
+    <string name="hide_format">Hide file guide</string>
+    <string name="statement_guide">Use the original eSewa Statement Report or the NIC ASIA MoBank Electronic Account Statement. Choose the text PDF from MoBank. Scans and locked files cannot be read. Long-press to select more than one file in Downloads.</string>
+    <string name="statement_limits">Up to 2 MiB per file and 5,000 transactions in total. Kharcha skips unsettled eSewa rows.</string>
+    <string name="mobank">NIC ASIA MoBank</string>
+    <string name="esewa_excel" translatable="false">XLS · XLSX</string>
+    <string name="skipped_unsettled">Unsettled</string>
+    <string name="verify_pdf_source">Confirm the PDF came from NIC ASIA MoBank.</string>
+    <string name="outgoing_new">New debits</string>
+    <string name="incoming_new">New credits</string>
+    <string name="amount_hint">Totals include transfers.</string>
+    <string name="csv_format">Use UTF-8 CSV with Nepal dates and times. Include the five columns below. Use PAYMENT for spending and INCOME for receipts. Supported sources are Cash, eSewa and NIC ASIA.</string>
     <string name="csv_example" translatable="false">date,time,source,type,amount_npr\n2025-01-10,16:10,Cash,PAYMENT,60</string>
     <string name="export">Export a copy</string>
     <string name="export_warning">Exported files are unencrypted and stay on your device after you erase Kharcha. Save them in a private folder.</string>
@@ -26,7 +39,9 @@
     <string name="preview_statement">Statement preview</string>
     <string name="new_entries">New entries</string>
     <string name="skipped_matches">Matches to skip</string>
-    <string name="review_hint">Check the amounts and sources. Kharcha skips known payments and sends possible repeats to Review.</string>
+    <string name="review_hint">Check the amounts and sources. Possible repeats go to Review.</string>
+    <string name="show_matches">Show skipped matches</string>
+    <string name="hide_matches">Hide skipped matches</string>
     <string name="skipped">Already listed · Will skip</string>
     <string name="excluded">Excluded</string>
     <string name="in_review">Needs review</string>

@@ -1,6 +1,7 @@
 package np.kharcha
 
 import android.app.Activity
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -24,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 
 private val picked = Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload%2Fdemo.csv")
+private fun localFile(number: Int) = Uri.parse("content://com.android.providers.downloads.documents/document/$number")
 private val other = Uri.parse("content://example.invalid/document/demo")
 private val example = """
     date,time,source,type,amount_npr,merchant,reference
@@ -36,7 +38,8 @@ private class MemoryFiles : DocumentStreams {
     var opened = 0
     val saved = ByteArrayOutputStream()
     var content = example
-    override fun input(uri: Uri) = content.byteInputStream().also { opened++ }
+    val statements = mutableMapOf<Uri, ByteArray>()
+    override fun input(uri: Uri) = (statements[uri]?.inputStream() ?: content.byteInputStream()).also { opened++ }
     override fun output(uri: Uri) = saved.also { opened++ }
 }
 
@@ -62,11 +65,17 @@ class DocumentTest {
             assertTrue(intent.hasCategory(Intent.CATEGORY_OPENABLE))
             assertTrue(intent.getBooleanExtra(Intent.EXTRA_LOCAL_ONLY, false))
             assertEquals(0, intent.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-            if (task != DocumentTask.IMPORT) assertEquals(task.mime, intent.type)
+            assertEquals(task.mime, intent.type)
+            assertEquals(task == DocumentTask.IMPORT, intent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false))
+            if (task == DocumentTask.IMPORT) {
+                val types = intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)!!.toList()
+                assertTrue(types.containsAll(listOf("text/csv", "application/pdf", "application/vnd.ms-excel",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")))
+            }
         }
         val result = Intent().setData(picked)
-        assertNull(contract.parseResult(Activity.RESULT_CANCELED, result))
-        assertEquals(picked, contract.parseResult(Activity.RESULT_OK, result))
+        assertTrue(contract.parseResult(Activity.RESULT_CANCELED, result).isEmpty())
+        assertEquals(listOf(picked), contract.parseResult(Activity.RESULT_OK, result))
         assertTrue(onDevice(picked))
         assertTrue(onDevice(Uri.parse("content://com.android.providers.downloads.documents/document/42")))
         listOf(other, Uri.parse("file:///sample"), Uri.parse("content://com.android.externalstorage.documents"),
@@ -74,13 +83,13 @@ class DocumentTest {
             assertFalse(onDevice(it))
         }
         // If Android killed the process or the request was canceled, a URI cannot trigger an export.
-        model.returned(picked)
+        model.returned(listOf(picked))
         assertEquals(DocumentStep.Idle, model.step)
         model.choose(DocumentTask.CSV, null) {}
-        model.returned(null)
+        model.returned(emptyList())
         assertEquals(DocumentStep.Idle, model.step)
         model.choose(DocumentTask.CSV, null) {}
-        model.returned(other)
+        model.returned(listOf(other))
         assertTrue((model.step as DocumentStep.Message).error)
         assertEquals(0, files.opened)
     }
@@ -96,30 +105,32 @@ class DocumentTest {
                 KharchaTheme(night.value) {
                     LedgerApp(Dashboard(data, data.rows.overview(day)), Access(false, emptySet(), false),
                         Connection(), Options(true), actions, testPrivacy, model, {
-                            if (it == DocumentTask.IMPORT) unlocked.value = false else model.returned(picked)
+                            if (it == DocumentTask.IMPORT) unlocked.value = false else model.returned(listOf(picked))
                         }) {}
                 }
             }
         }
-        ui.onNodeWithText("Settings").performClick()
+        ui.onNode(hasText("Settings") or hasContentDescription("Settings")).performClick()
         ui.onNodeWithText("Import and export").performScrollTo().performClick()
-        ui.onNodeWithText("Choose CSV file").performScrollTo().performClick()
+        ui.onNodeWithText("Choose statements").performScrollTo().performClick()
         ui.runOnIdle {
-            model.returned(picked)
+            model.returned(listOf(picked))
             assertTrue(model.step is DocumentStep.Chosen)
             assertEquals(0, files.opened)
             unlocked.value = true
         }
         waitFor("Import 2 entries")
         ui.onNodeWithText("Matches to skip").assertExists()
+        ui.onNodeWithText("Show skipped matches").performScrollTo().performClick()
+        ui.onNodeWithText("Hide skipped matches").assertExists().performClick()
         ui.captureFixture("statement")
         assertTrue(runBlocking { ledger.observe().first().rows }.isEmpty())
         ui.onNodeWithContentDescription("Back").performClick()
-        ui.onNodeWithText("Choose CSV file").assertExists()
+        ui.onNodeWithText("Choose statements").assertExists()
         assertTrue(runBlocking { ledger.observe().first().rows }.isEmpty())
-        ui.onNodeWithText("Choose CSV file").performClick()
+        ui.onNodeWithText("Choose statements").performClick()
         ui.runOnIdle {
-            model.returned(picked)
+            model.returned(listOf(picked))
             unlocked.value = true
         }
         waitFor("Import 2 entries")
@@ -155,7 +166,7 @@ class DocumentTest {
         files.content = "bad,header,synthetic-detail"
         ui.runOnIdle {
             model.choose(DocumentTask.IMPORT, null) {}
-            model.returned(picked)
+            model.returned(listOf(picked))
             model.process(emptyList())
         }
         ui.waitUntil(10_000) { model.step is DocumentStep.Message }
@@ -163,6 +174,89 @@ class DocumentTest {
         assertTrue(outcome.error)
         assertFalse(outcome.text.contains("synthetic-detail"))
         assertTrue(runBlocking { ledger.observe().first().rows }.isEmpty())
+    }
+
+    @Test fun multipleSelectionRejectsOneRemoteOrExcessFileBeforeOpeningAnything() {
+        val selected = ClipData.newRawUri("Demo", localFile(1)).apply { addItem(ClipData.Item(other)) }
+        val result = Intent().apply { clipData = selected }
+        val uris = LocalDocument().parseResult(Activity.RESULT_OK, result)
+        assertEquals(listOf(localFile(1), other), uris)
+        val many = (1..MAX_IMPORT_FILES + 1).map(::localFile)
+        ui.runOnIdle {
+            for (items in listOf(uris, many)) {
+                model.choose(DocumentTask.IMPORT, null) {}
+                model.returned(items)
+                assertTrue((model.step as DocumentStep.Message).error)
+                model.reset()
+            }
+            assertEquals(0, files.opened)
+        }
+    }
+
+    @Test fun entireSelectionFailsOnOneInvalidReport() {
+        files.statements[localFile(1)] = StatementFixtures.xlsx()
+        files.statements[localFile(2)] = StatementFixtures.pdf(listOf(StatementFixtures.page.dropLast(5)))
+        ui.runOnIdle {
+            model.choose(DocumentTask.IMPORT, null) {}
+            model.returned(listOf(localFile(1), localFile(2)))
+            model.process(emptyList())
+        }
+        ui.waitUntil(15_000) { model.step is DocumentStep.Message }
+        val outcome = model.step as DocumentStep.Message
+        assertTrue(outcome.error)
+        assertTrue(outcome.text.startsWith("File 2 of 2."))
+        assertFalse(outcome.text.contains("DEMO"))
+        assertTrue(runBlocking { ledger.observe().first().rows }.isEmpty())
+    }
+
+    @Test fun combinedProviderPreviewCommitsOnceReconcilesAndSkipsBothExcelVariants() {
+        val day = LocalDate.of(2025, 1, 10)
+        val night = mutableStateOf(false)
+        files.statements[localFile(1)] = legacyWorkbook()
+        files.statements[localFile(2)] = StatementFixtures.pdf()
+        val actions = LedgerActions.from(ledger)
+        ui.setContent {
+            val data by remember { ledger.observe() }.collectAsState(LedgerState())
+            KharchaTheme(night.value) {
+                LedgerApp(Dashboard(data, data.rows.overview(day)), Access(false, emptySet(), false),
+                    Connection(), Options(true), actions, testPrivacy, model, {
+                        model.returned(listOf(localFile(1), localFile(2)))
+                    }) {}
+            }
+        }
+        ui.onNodeWithText("Import a statement").performScrollTo().performClick()
+        waitFor("Choose statements")
+        ui.captureFixture("documents")
+        ui.onNodeWithText("Choose statements").performScrollTo().performClick()
+        waitFor("Import 5 entries")
+        val phase = model.step as DocumentStep.Preview
+        assertEquals(listOf(StatementFormat.ESEWA_XLS, StatementFormat.MOBANK_PDF), phase.formats)
+        assertEquals(1, phase.unsettled)
+        assertEquals(69525L, phase.statement.debits)
+        assertEquals(70000L, phase.statement.credits)
+        assertTrue(runBlocking { ledger.observe().first().rows }.isEmpty())
+        ui.captureFixture("provider-statement")
+        ui.runOnIdle { night.value = true }
+        ui.captureFixture("provider-statement-night")
+        ui.onNodeWithText("Import 5 entries").performClick()
+        waitFor("5 entries added")
+        val data = runBlocking { ledger.observe().first() }
+        assertEquals(5, data.rows.size)
+        assertEquals(1, data.rows.map { it.batchId }.distinct().size)
+        assertTrue(data.lastSeen.isEmpty())
+        assertEquals(2, data.rows.count { it.kind == Kind.MOVE_OUT || it.kind == Kind.MOVE_IN })
+        assertEquals(19525L, data.rows.totals().spent)
+        assertEquals(20000L, data.rows.totals().income)
+        files.statements[localFile(1)] = StatementFixtures.xlsx(shared = true)
+        ui.onNodeWithText("Done").performScrollTo().performClick()
+        ui.onNodeWithText("Choose statements").performScrollTo().performClick()
+        waitFor("Statement preview")
+        val second = (model.step as DocumentStep.Preview).statement
+        assertEquals(5, second.duplicates)
+        assertEquals(0, second.newCount)
+        ui.onNodeWithText("Import 5 entries").assertDoesNotExist()
+        ui.onNodeWithText("Done").performClick()
+        assertEquals(data, runBlocking { ledger.observe().first() })
     }
 
     @Test fun reportRendersAFullPageWithEveryCategory() {

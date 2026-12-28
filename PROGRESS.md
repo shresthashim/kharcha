@@ -1,5 +1,25 @@
 # Project status
 
+## Android 0.1.1 prerelease
+
+The [0.1.1 prerelease](https://github.com/shresthashim/kharcha/releases/tag/v0.1.1) uses `np.kharcha.app`, version code 3, and the existing ledger schema. [PR #20](https://github.com/shresthashim/kharcha/pull/20) covers provider imports, previews and verification.
+
+The [import guide](STATEMENTS.md) covers direct eSewa XLS and XLSX and NIC ASIA MoBank text PDF imports alongside Kharcha CSV. The readers inspect the document signature, validate the layout and check balances before returning any rows. A selection of up to four documents shares one preview and one database transaction. No new dependency, permission or notification source was added.
+
+| Check | Result |
+| --- | --- |
+| Android builds | Debug, instrumentation and optimized release builds passed, as did both manifest audits and 16 KiB release ZIP alignment. Local offline lint reported zero errors, seven version notices in debug and one target SDK notice in release. |
+| Local unit tests | 49 passed. Synthetic inputs cover Excel date systems, compact workbooks, shared strings, compressed PDFs, repeated headings, malformed data and size limits. |
+| Android 9 emulator | 50 passed offline on a fresh test installation. Seven document checks also passed at 320 dp with 160% text. Reusing a completed setup once caused the first-launch test to time out. The [test guide](TESTING.md) now explains how to repeat it. |
+| Android 15 emulator | The [import workflow](https://github.com/shresthashim/kharcha/actions/runs/52243721921) passed 49 unit tests and 50 Android tests with no failures or skips. |
+| Signed update | Android 9 accepted an offline upgrade over signed 0.1.0. The original synthetic payment exported identically before and after the upgrade. Selecting XLS and PDF together through Android Downloads added all seven new entries and matched the internal transfer. An overlapping XLSX added just the one new payment. |
+| Import and reconciliation | Synthetic mixed imports checked the preview, atomic writes, transfer matching, repeated downloads, edited and deleted bank entries, and failure of a second file. Independently generated workbooks up to 4,750 rows and a compressed PDF also parsed locally. |
+| Documentation | The README and statement guide fit 320, 390, 768 and 940 pixel viewports in a local Markdown rendering. The QR code decoded to the 0.1.1 release page at four sizes. Screenshots show only generated examples. |
+
+The layouts are deliberately narrow. Physical phone pickers, other statement revisions and notification delivery remain open checks. See [known limitations](KNOWN_LIMITATIONS.md), [issue #1](https://github.com/shresthashim/kharcha/issues/1) and the [Android checks](https://github.com/shresthashim/kharcha/actions/workflows/android.yml).
+
+## Project history
+
 The original 15 pull requests reached `main` in dependency order, ending at [e89386f](https://github.com/shresthashim/kharcha/commit/e89386fd3d24b88dc4dc8db5cace155f562a897c). Each merge preserved the reviewed branch's file tree and commit history. The original README commit is [d50d4bc](https://github.com/shresthashim/kharcha/commit/d50d4bce3a6f2d875e6f2e455c4d1b32b5a36aa8).
 
 ## Implementation record
@@ -30,4 +50,4 @@ The original 15 pull requests reached `main` in dependency order, ending at [e89
 
 The [README](README.md) was rendered with GitHub Markdown and checked at widths of 320, 390, 768 and 940 pixels. The QR code decoded to the prerelease page at each width. The [release notes](CHANGELOG.md) and [design credits](DESIGN_SYSTEM.md) consolidate the earlier standalone guides.
 
-All examples are synthetic. [Physical device coverage](https://github.com/shresthashim/kharcha/issues/1), biometric hardware, manufacturer file pickers and proprietary spreadsheets remain unverified. See [known limitations](KNOWN_LIMITATIONS.md) and [verification instructions](TESTING.md).
+All examples are synthetic. The 0.1.0 importer accepts CSV only. See [known limitations](KNOWN_LIMITATIONS.md) and [verification instructions](TESTING.md).

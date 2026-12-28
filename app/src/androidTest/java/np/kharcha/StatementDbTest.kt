@@ -79,6 +79,30 @@ class StatementDbTest {
         assertEquals(1, ledger.observe().first().rows.size)
     }
 
+    @Test fun overlappingBankReportsRespectEditsAndDeletionsEvenWhenRowsAreRenumbered() = runBlocking {
+        val now = System.currentTimeMillis()
+        fun read(cells: List<String>) = StatementFile.read(
+            StatementFixtures.pdf(listOf(cells)).inputStream(), now
+        ).rows
+        val first = with(StatementFixtures) {
+            // The shorter report ends just before the newest debit in the full report.
+            val body = bank.drop(1).flatMapIndexed { index, row -> row.dropLast(1) + (index + 1).toString() }
+            read(report.dropLast(1) + "700.00" + header + start + body + end.dropLast(1) + "700.00")
+        }
+        assertEquals(2, ledger.importStatement(ledger.preview(first)))
+        val original = ledger.observe().first().rows
+        val income = original.single { it.kind == Kind.INCOME }
+        ledger.edit(income, income.copy(value = 19000))
+        ledger.delete(original.single { it.kind == Kind.FUND })
+        val overlap = ledger.preview(read(StatementFixtures.page))
+        assertEquals(2, overlap.duplicates)
+        assertEquals(7500L, overlap.debits)
+        assertEquals(0L, overlap.credits)
+        assertEquals(1, ledger.importStatement(overlap))
+        assertEquals(listOf(7500L, 19000L), ledger.observe().first().rows.map { it.value }.sorted())
+        assertEquals(0, ledger.preview(first).newCount)
+    }
+
     @Test fun mismatchedIdsCannotSilentlyHideAnotherPayment() = runBlocking {
         val lines = parse("$base,A123", "$base,B234")
         ledger.importStatement(ledger.preview(lines))

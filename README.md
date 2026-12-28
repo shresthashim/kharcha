@@ -6,18 +6,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.0/Kharcha-0.1.0.apk"><img src="docs/brand/download.svg" alt="Download Kharcha 0.1.0 APK" width="206" height="50"></a>
+  <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.1/Kharcha-0.1.1.apk"><img src="docs/brand/download.svg" alt="Download Kharcha 0.1.1 APK" width="206" height="50"></a>
   <br>
   <strong>Android 9+</strong> · 11.7 MiB<br>
-  <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.0">0.1.0 prerelease</a> · <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.0/Kharcha-0.1.0.apk.sha256">SHA-256</a>
+  <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.1">0.1.1 prerelease</a> · <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.1/Kharcha-0.1.1.apk.sha256">SHA-256</a>
 </p>
 
 <details>
 <summary>Scan to open on a phone</summary>
 
 <p align="center">
-  <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.0"><img src="docs/brand/install.svg" width="205" height="205" alt="QR code for the Kharcha 0.1.0 GitHub prerelease"></a>
-  <br>Choose <strong>Kharcha-0.1.0.apk</strong> under Assets.
+  <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.1"><img src="docs/brand/install.svg" width="205" height="205" alt="QR code for the Kharcha 0.1.1 GitHub prerelease"></a>
+  <br>Choose <strong>Kharcha-0.1.1.apk</strong> under Assets.
 </p>
 
 </details>
@@ -32,10 +32,12 @@
 
 ## Your first payment
 
-1. **Install** the [signed APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.0/Kharcha-0.1.0.apk) from GitHub Releases. Open it from Downloads and follow Android’s prompts. You can [verify the file and signing certificate](SECURITY.md#verify-the-android-package) before installing.
+1. **Install** the [signed APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.1/Kharcha-0.1.1.apk) from GitHub Releases. Open it from Downloads and follow Android’s prompts. You can [verify the file and signing certificate](SECURITY.md#verify-the-android-package) before installing.
 2. Choose **Continue without access**. Tap **Add entry**, select Expense or Income, enter an amount and choose Cash, eSewa or NIC ASIA. Check the Nepal date and time, then tap **Save entry**.
 3. In **Transactions**, tap a row to edit, exclude or delete it. To change several entries, filter the list and long-press a row or tap **Select**. **Select all** applies to the filtered results. Choose the fields to replace and check the count before confirming.
 4. Open **Analytics** to compare dates, categories and payment sources. In **Settings**, set optional monthly limits and choose System, Light or Dark.
+
+**Updating from the signed 0.1.0 app?** Open the new APK and choose **Update**. Keep Kharcha installed to preserve your ledger. Check **Settings → About Kharcha** for version 0.1.1, build 3.
 
 **Already using the evaluation APK?** The signed app installs separately and starts empty. Keep your old copy until you have [moved your entries](STATEMENTS.md#move-from-the-evaluation-build) and checked the totals.
 
@@ -49,6 +51,18 @@
 </p>
 
 </details>
+
+## Import your statements
+
+Save your **eSewa Statement Report** (`.xls` or `.xlsx`) and **NIC ASIA MoBank Electronic Account Statement** (text `.pdf`) in Downloads. Open **Settings → Import and export → Choose statements**. Select either file or long-press to choose both. No spreadsheet conversion or bank login is needed.
+
+<p align="center">
+  <a href="docs/screenshots/documents.png"><img src="docs/screenshots/documents.png" width="31%" alt="Choose statements for eSewa, NIC ASIA MoBank or Kharcha"></a>
+  <a href="docs/screenshots/provider-statement.png"><img src="docs/screenshots/provider-statement.png" width="31%" alt="Light statement preview with five new entries and one unsettled entry"></a>
+  <a href="docs/screenshots/provider-statement-night.png"><img src="docs/screenshots/provider-statement-night.png" width="31%" alt="Dark statement preview showing the same synthetic entries"></a>
+</p>
+
+Check the source, amounts and skipped matches before saving. Preview totals include transfers. Kharcha reconciles both sides when you import and sends uncertain matches to **Review**. See [supported layouts, limits and troubleshooting](STATEMENTS.md).
 
 ## How spending is counted
 
@@ -67,13 +81,13 @@ Amounts use integer paisa. Dates use the Gregorian calendar in Nepal time. Weeks
 
 Open **Settings → Tracking health** to check notification access, listener connection and the last detection for each provider. Android grants broad notification access. Kharcha checks the exact source package and Android profile before reading content. Only supported eSewa and NIC ASIA MoBank notifications are eligible.
 
-**Provider coverage is still being tested.** Emulator checks use synthetic examples. A connected listener cannot recover every missed payment. Dismissed, hidden or never-posted alerts may require a manual entry or [CSV reconciliation](STATEMENTS.md). See [physical phone testing](https://github.com/shresthashim/kharcha/issues/1) and [known limitations](KNOWN_LIMITATIONS.md).
+**Provider coverage is still being tested.** Emulator checks use synthetic examples. A connected listener cannot recover every missed payment. Dismissed, hidden or never-posted alerts may require a manual entry or [statement reconciliation](STATEMENTS.md). See [physical phone testing](https://github.com/shresthashim/kharcha/issues/1) and [known limitations](KNOWN_LIMITATIONS.md).
 
 ## Your data stays on the device
 
 - The ledger is encrypted with SQLCipher. Android Keystore protects its database secret. Enable the optional app lock under **Settings → Privacy and security**.
 - The app requests no internet, SMS or accessibility permission. It has no cloud backup or telemetry. You can use the manual ledger with notification access off.
-- **Import and export** previews local CSV files and saves a transaction CSV or a [one-page PDF report](docs/screenshots/report.png). Exports are unencrypted, survive app deletion and need their own safe storage.
+- **Import and export** previews local statements and saves a transaction CSV or a [one-page PDF report](docs/screenshots/report.png). Exports are unencrypted, survive app deletion and need their own safe storage.
 
 ## Build from source
 

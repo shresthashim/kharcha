@@ -14,7 +14,7 @@ The SHA-256 fingerprint of the **public signing certificate** is
 E1:28:59:77:9F:4B:70:44:58:C0:9D:BF:69:1F:A7:39:EC:41:42:C7:F3:E9:A5:81:FF:44:1C:10:30:BB:57:BA
 ```
 
-With Android Build Tools installed, use `apksigner verify --print-certs Kharcha-0.1.0.apk` to check the signer. Ignore punctuation and case when comparing the certificate digest. Verify the file itself using the separate `.apk.sha256` file on the [prerelease page](https://github.com/shresthashim/kharcha/releases/tag/v0.1.0). The checksum changes as the APK changes. The certificate identifies the signer across updates.
+With Android Build Tools installed, use `apksigner verify --print-certs Kharcha-0.1.1.apk` to check the signer. Ignore punctuation and case when comparing the certificate digest. Verify the file itself using the [0.1.1 checksum](https://github.com/shresthashim/kharcha/releases/download/v0.1.1/Kharcha-0.1.1.apk.sha256) on the [prerelease page](https://github.com/shresthashim/kharcha/releases/tag/v0.1.1). The checksum changes as the APK changes. The certificate identifies the signer across updates.
 
 Keep the signing key and password private and backed up separately. Follow [Android’s signing guidance](https://developer.android.com/studio/publish/app-signing). No private key or password belongs in a source archive, workflow output or release asset. A compromised OS or unlocked debug environment is outside the protection boundary.
 
@@ -36,4 +36,8 @@ To reset Kharcha, revoke notification access, return to Privacy and security and
 
 Only choose documents you control. Kharcha requests [local files](https://developer.android.com/reference/android/content/Intent#EXTRA_LOCAL_ONLY) and checks each returned content URI against the platform external storage, Downloads and media document authorities. Other providers, including some device-specific file managers, are rejected. There is no broad storage permission, persistent document grant, cloud upload or filename history in the app. The Android file picker may maintain its own list of recent files.
 
-Incoming CSV is size-limited. Errors name fields and record numbers without quoting the input. Spreadsheet-sensitive text in outgoing CSV is quoted and prefixed. Treat all exports as confidential and unencrypted. CSV includes categories, merchants, notes, references and review states. PDF omits individual entries. After a failed export or interrupted file operation, remove incomplete files manually.
+Each [statement](STATEMENTS.md) is limited to 2 MiB. Kharcha checks the entire selection before writing. Excel and PDF readers limit decoded content and record counts. They never execute formulas or scripts, extract files to disk or fetch linked resources. Errors name fields and record numbers without quoting the input. A matching format cannot authenticate a document. Check the issuer and amounts before confirming.
+
+Provider imports keep payment details such as the amount, time, source, type, recognized counterparty and eSewa reference. They discard statement headers, balances and free-form descriptions. The bank reader uses the resulting balance as one input to an opaque replay marker. The original files remain wherever you saved them.
+
+Spreadsheet-sensitive text in outgoing CSV is quoted and prefixed. Treat all exports as confidential and unencrypted. CSV includes categories, merchants, notes, references and review states. The spending PDF omits individual entries. After a failed export or interrupted file operation, remove incomplete files manually.
