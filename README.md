@@ -8,7 +8,7 @@
 <p align="center">
   <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk"><img src="docs/brand/download.svg" alt="Download Kharcha 0.1.3 APK" width="206" height="50"></a>
   <br>
-  <strong>Android 9+</strong> · 11.7 MiB<br>
+  <strong>Android 9+</strong> · 11.8 MiB<br>
   <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.3">0.1.3 prerelease</a> · <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk.sha256">SHA-256</a>
 </p>
 

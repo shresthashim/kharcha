@@ -8,11 +8,15 @@ On a disposable offline Android 14 emulator, the 0.1.2 lookup found the built-in
 
 The real consent screen accepted the selected test package. Two synthetic bank previews reached the encrypted ledger through the Android listener. Replaying both left two confirmed records. A different sender and a previously approved app that could still post after losing the default role produced no entries. Restarting the test process interrupted the listener during one run. Reconnecting recovered the active previews, and a separate run verified live delivery with a continuous connection.
 
-| Check | Local result |
+| Check | Result |
 | --- | --- |
 | Regression | 60 JVM and 65 Android 14 tests passed. All 17 tracking and listener tests passed again at 320 dp, including recovery at 160% text. |
+| Android 15 | The [merged build](https://github.com/shresthashim/kharcha/actions/runs/52294216935) passed 60 JVM and 65 Android tests with no failures or skips. |
 | Recovery | The system default app settings opened on Android 14. Signed 0.1.2 reconnected after a forced stop and relaunch outside the test runner. |
 | Build | Debug, instrumentation and optimized release builds passed. Both compiled manifests and release ZIP alignment passed. The audit rejected nine invalid variations. Offline lint reported the existing target SDK warning in both variants. |
+| Signed update | An offline Android 14 emulator accepted 0.1.3 over 0.1.2. Android preserved the app’s UID, data directory, installation time and notification grant. The listener reconnected after restart. Android made the selected test messaging app visible to the new build. |
+| Clean install | The signed APK launched and restarted offline alongside Kharcha Dev. The listener connected after access was granted. |
+| Public download | The APK from [release commit `7edb14a`](https://github.com/shresthashim/kharcha/commit/7edb14a7a1ebf97169cf21540e0c855265678735) is 12,335,445 bytes (11.8 MiB). The public download matched the tested APK byte for byte, passed the [checksum](https://github.com/shresthashim/kharcha/releases/download/v0.1.3/Kharcha-0.1.3.apk.sha256) and had the same [signer](SECURITY.md#verify-the-android-package) as 0.1.2. |
 
 The [installation QR](docs/brand/install.svg) decoded to the 0.1.3 prerelease page at 164, 205, 246 and 410 pixels. The [verification guide](TESTING.md#notification-checks) distinguishes these checks from [physical phone validation](https://github.com/shresthashim/kharcha/issues/1). No real provider or inbox was used. No database migration or new permission is needed.
 
