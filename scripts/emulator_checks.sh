@@ -5,5 +5,7 @@ mkdir -p app/build/reports
 status=0
 ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.captureFixtures=true || status=$?
 adb pull /sdcard/Pictures/KharchaFixtures app/build/reports/fixtures
-test -s app/build/reports/fixtures/tracking.png
+for fixture in tracking bank-alerts bank-alerts-night; do
+  test -s "app/build/reports/fixtures/$fixture.png"
+done
 exit "$status"

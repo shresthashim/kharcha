@@ -82,6 +82,7 @@ internal fun LedgerApp(
     privacy: PrivacyActions,
     documents: DocumentModel? = null,
     pick: (DocumentTask) -> Unit = {},
+    changeBankAlerts: (String?) -> Unit = {},
     changeTheme: (ThemeChoice) -> Unit
 ) {
     val controller = rememberNavController()
@@ -125,7 +126,7 @@ internal fun LedgerApp(
             enterTransition = { fadeIn(tween(180)) },
             exitTransition = { fadeOut(tween(120)) }
         ) {
-            composable("home") { Home(view, access, status, navigate) }
+            composable("home") { Home(view, access, status, options.bankAlertApp, navigate) }
             composable("history") {
                 History(view.data.rows, false, actions, historyFilters, { historyFilters = it }, { navigate("add") }) {
                     navigate("entry/" + it.id)
@@ -145,7 +146,7 @@ internal fun LedgerApp(
             composable("privacy") { Privacy(options, access, privacy) }
             composable("tracking") {
                 Page {
-                    Tracking(access, status)
+                    Tracking(access, status, options.bankAlertApp, changeBankAlerts)
                     Section("Ledger")
                     Fact("Recorded entries", view.data.rows.size.toString())
                     Fact("Awaiting review", view.summary.pending.toString())

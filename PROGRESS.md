@@ -1,8 +1,23 @@
 # Project status
 
+## Android 0.1.2 prerelease
+
+The [0.1.2 build](https://github.com/shresthashim/kharcha/releases/tag/v0.1.2) uses `np.kharcha.app`, version code 4 and the existing version 4 Room schema. [Tracking setup](README.md#optional-notification-tracking) explains how to choose NIC ASIA text alerts without installing MoBank. eSewa remains app-only.
+
+| Check | Local result |
+| --- | --- |
+| Reproduction | A synthetic bank credit posted by a messaging app failed the previous direct-package gate. With the optional source enabled, clear credits and debits now save automatically. |
+| Android 9 Messages | An offline test emulator with neither provider installed accepted two simulated bank alerts and ignored another sender. The first run missed the second payment because Messages stacked earlier alerts in the expanded view. After the fix, a fresh run verified both confirmed entries in the encrypted ledger. |
+| eSewa path | A disposable test-only sender on the offline emulator exercised the exact wallet package filter. Repeated QR and incoming notifications produced one entry each. An offer and a one-time code produced none. The simulator was removed. |
+| Regression tests | 60 JVM tests and 63 Android 9 tests passed. Fifteen notification and UI checks passed again at 320 dp, including 160% text. Eleven tall-screen checks passed with synthetic light and dark screenshots. |
+| Build | Debug, instrumentation and optimized release builds passed. Both compiled manifest audits and release alignment passed. Offline lint reported zero errors, seven debug notices and one release target SDK notice. No new runtime permission, dependency or database migration was needed. |
+| Downloads | The installation QR decoded to the 0.1.2 prerelease page at 164, 205, 246 and 410 pixels. Compare the public APK with its [checksum and signer](SECURITY.md#verify-the-android-package). |
+
+The [Android workflow](https://github.com/shresthashim/kharcha/actions/workflows/android.yml) records per-commit builds and Android 15 checks. These synthetic results do not establish real-world coverage. Physical device delivery, redaction and the providers’ wording remain open in [issue #1](https://github.com/shresthashim/kharcha/issues/1). See [known limitations](KNOWN_LIMITATIONS.md).
+
 ## Android 0.1.1 prerelease
 
-The [0.1.1 prerelease](https://github.com/shresthashim/kharcha/releases/tag/v0.1.1) uses `np.kharcha.app`, version code 3, and the existing ledger schema. [PR #20](https://github.com/shresthashim/kharcha/pull/20) covers provider imports, previews and verification.
+The 0.1.1 prerelease used `np.kharcha.app`, version code 3, and the existing ledger schema. [PR #20](https://github.com/shresthashim/kharcha/pull/20) covers provider imports, previews and verification.
 
 The [import guide](STATEMENTS.md) covers direct eSewa XLS and XLSX and NIC ASIA MoBank text PDF imports alongside Kharcha CSV. The readers inspect the document signature, validate the layout and check balances before returning any rows. A selection of up to four documents shares one preview and one database transaction. No new dependency, permission or notification source was added.
 

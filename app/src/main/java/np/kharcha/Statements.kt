@@ -16,14 +16,21 @@ data class StatementPreview(val rows: List<PreviewLine>) {
 private suspend fun LedgerDao.compare(rows: List<StatementRow>): StatementPreview {
     require(rows.size in 1..StatementCsv.MAX_ROWS)
     val keys = rows.map { it.keys }
-    val stored = keys.flatten().distinct().chunked(500).flatMap { receipts(it) }.associateBy { it.digest }
+    val candidates = rows.filter { it.alertKey != null }.groupBy { it.alertKey }
+        .filterValues { group -> group.map { it.identifier }.distinct().size == 1 }
+    val slots = rows.flatMap { listOfNotNull(it.alertKey, it.pdfKey) }
+    val stored = (keys.flatten() + slots).distinct().chunked(500).flatMap { receipts(it) }.associateBy { it.digest }
     val existing = stored.values.mapNotNull { it.entryId }.distinct().chunked(500)
         .flatMap { selected(it) }.associateBy { it.id }
     val seen = mutableMapOf<String, Detection>()
     val result = rows.mapIndexed { index, item ->
         val ids = keys[index]
         val payment = item.detection
-        val repeated = ids.any { it in seen || it in stored }
+        // If two different balances have the same second and amount, keep both PDF identities.
+        val matchedAlert = item.alertKey?.let { key ->
+            key in stored && item.pdfKey !in stored && key in candidates
+        } == true
+        val repeated = matchedAlert || ids.any { it in seen || it in stored }
         if (repeated) {
             fun conflict(): Nothing = throw StatementProblem(
                 "Conflicting details in record " + item.number + ". Check its amount, reference or ID."
@@ -58,7 +65,10 @@ suspend fun Ledger.importStatement(preview: StatementPreview): Int = write {
     var added = 0
     for ((item, duplicate) in checked.rows) {
         if (duplicate) continue
-        added += addOnce(item.detection, item.identifier, batch, item.category, item.note).count
+        // compare() handles alert matching for PDFs as a group. Distinct same-second
+        // statement rows keep their own identities and go through the normal repeat check.
+        added += addOnce(item.detection, item.identifier, batch, item.category, item.note,
+            route = if (item.moBank) BankRoute.PDF else null).count
     }
     check(added == checked.newCount)
     added

@@ -10,6 +10,10 @@ Use one APK containing ARM and x86 in 32-bit and 64-bit versions. R8 and resourc
 
 ## Capture and identity
 
+Keep eSewa on its app notification path. For NIC ASIA, offer one notification source at a time. MoBank is the default. The owner can explicitly choose `NICA_ALERT` previews from the current default messaging app. Bind this choice to the package approved at setup so it cannot silently move to a new messaging app. A visibility query lets Android report the default package. No inbox permission, telephony receiver or SMS database is involved.
+
+Use a narrow English bank format and a strict Nepal timestamp. The title and app checks limit accidental matches but do not authenticate a bank. Clear debits and credits can be confirmed immediately. Possible duplicates and unmatched wallet transfers keep their existing safeguards. Discard account digits and free-form remarks before persistence.
+
 Android binds the notification listener. Its connection callback can recheck active notifications. Polling cannot recover dismissed notifications, so there is no periodic WorkManager job. Check the exact package and Android user profile before accessing content.
 
 The source list and category choices are fixed. Room persists enum names, so renaming an existing value requires a migration. Each notification event and provider reference produces a separate opaque receipt scoped to source and direction. Fees have their own identity. Near repeats without reliable references go to Review. Manual entries remain independent.

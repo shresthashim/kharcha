@@ -6,6 +6,7 @@ Start from the current `main`. Check [project status](PROGRESS.md), [known limit
 
 1. Use a focused branch and describe the user-visible problem. Reproduce bugs with invented examples and add regression coverage.
 2. Preserve the offline NPR ledger. Check the exact source package and Android profile before reading notification fields. Keep unrelated data out of logs, storage and fixtures.
+   For the optional bank source, also check the selected default messaging package and exact sender before reading preview text. Follow the [notification checks](TESTING.md#notification-checks). Keep eSewa app-only.
 3. For schema changes, commit the migration, exported Room schema and upgrade tests together. An unreadable database must remain intact.
 4. Follow the [design guide](DESIGN_SYSTEM.md) for interface changes. Inspect both themes, large type, a narrow screen and the software keyboard.
 5. Run the relevant [verification steps](TESTING.md), inspect the staged diff and check both packaged manifests. Review any new permissions or dependencies.

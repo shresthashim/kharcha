@@ -101,6 +101,7 @@ class KharchaModel @Inject constructor(
     fun acknowledge() { warning.value = null }
     fun finishSetup() = save { preferences.finishSetup() }
     fun theme(choice: ThemeChoice) = save { preferences.theme(choice) }
+    fun bankAlerts(app: String?) = save { preferences.bankAlerts(app) }
 
     private fun save(block: suspend () -> Unit) {
         viewModelScope.launch {

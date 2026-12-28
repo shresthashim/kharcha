@@ -17,9 +17,12 @@ data class StatementRow(
     val detection: Detection,
     val category: Category?,
     val note: String,
-    val identifier: String
+    val identifier: String,
+    val moBank: Boolean = false
 ) {
     val keys get() = detection.receipts(identifier)
+    internal val alertKey = if (moBank) detection.bankKey(BankRoute.ALERT) else null
+    internal val pdfKey = if (moBank) detection.bankKey(BankRoute.PDF) else null
 }
 
 internal fun Entry.exportId() = "K" + digest("portable", id, source, time, value, kind, reference)

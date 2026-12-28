@@ -63,7 +63,16 @@ listener_actions = [action.get(ns + "name") for action in services[0].findall("i
 if listener_actions != ["android.service.notification.NotificationListenerService"]:
     sys.exit("Unexpected notification listener actions")
 queries = manifest.findall("queries/*")
-packages = {node.get(ns + "name") for node in queries if node.tag == "package"}
-if packages != {"com.f1soft.esewa", "com.f1soft.nicasiamobilebanking"} or len(queries) != 2:
+packages = {node.get(ns + "name") for node in queries
+            if node.tag == "package" and len(node) == 0 and len(node.attrib) == 1}
+intents = [node for node in queries if node.tag == "intent"]
+if packages != {"com.f1soft.esewa", "com.f1soft.nicasiamobilebanking"} or len(queries) != 3:
     sys.exit("Unexpected package visibility")
+if (len(intents) != 1 or intents[0].attrib or len(intents[0]) != 1 or
+        intents[0][0].tag != "action" or len(intents[0][0]) != 0 or
+        intents[0][0].attrib != {ns + "name": "android.provider.Telephony.SMS_DELIVER"}):
+    sys.exit("Unexpected app query for the default messaging app")
+if any(action.get(ns + "name", "").startswith("android.provider.Telephony.")
+       for action in app.findall(".//action")):
+    sys.exit("Unexpected telephony component")
 print("APK manifest verified", package, sorted(requested))

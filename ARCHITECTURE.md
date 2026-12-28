@@ -6,7 +6,10 @@ Kharcha runs as one native Kotlin application with a Jetpack Compose interface. 
 flowchart TD
     A["Android notification"] --> B{"Exact package and current profile?"}
     B -->|No| C["Return before reading content"]
-    B -->|Yes| D["Screen and parse supported fields"]
+    B -->|Direct provider| D["Screen and parse supported fields"]
+    B -->|Approved messaging app| M{"Still the default app and exact NICA_ALERT sender?"}
+    M -->|No| E
+    M -->|Yes| D
     D -->|Unsafe or unsupported| E["Discard"]
     D -->|Recognized| F["Check receipts and transfer evidence"]
     G["Local Excel, MoBank PDF or CSV preview"] -->|Confirm| F
@@ -38,13 +41,19 @@ DataStore holds setup status, theme and lock delay. A verified session lives in 
 
 ## Notification lifecycle
 
-Android binds the [notification listener](https://developer.android.com/reference/android/service/notification/NotificationListenerService). Both new and still-active notifications pass through the same checks. Only the current profile and the exact packages `com.f1soft.esewa` and `com.f1soft.nicasiamobilebanking` can reach the payload reader. Package matching does not verify a provider's signing certificate.
+Android binds the [notification listener](https://developer.android.com/reference/android/service/notification/NotificationListenerService). New and still-active notifications pass through the same current-profile and exact-package checks. On Android 10 and later the posting package must also match. The direct sources are `com.f1soft.esewa` and `com.f1soft.nicasiamobilebanking`. Package matching does not verify an app's signing certificate.
 
-The parser bounds the input, screens the short preview separately, normalizes whitespace and Devanagari digits and distinguishes explicit fees and balances from principal. It drops unsafe or unsupported inputs. Ambiguous amounts go to Review. The app uses Android post time, so a delayed alert can fall in another reporting period.
+The listener observes the bank choice in DataStore. The wallet path remains independent. If the owner opts in, the approved default messaging app replaces direct MoBank capture. [Capture](app/src/main/java/np/kharcha/Capture.kt) checks the stored package and Android default again before reading the notification and before recording. The [preview reader](app/src/main/java/np/kharcha/Previews.kt) checks for `NICA_ALERT` in the title before reading the body. A messaging conversation also needs a consistent sender on its messages. Group summaries and hidden or conflicting content are discarded.
+
+[BankAlert](app/src/main/java/np/kharcha/BankAlert.kt) reads just the newest eligible preview. A stack in the expanded view must agree with the complete current alert. Masked account, direction, NPR amount, bank timestamp, remarks field and signature must fit the supported format. Only the structured movement reaches the ledger. The bank timestamp is interpreted in Nepal time. Text detection has a separate in-memory indicator so it cannot make MoBank look active.
+
+For direct provider notifications the parser bounds the input, screens short and expanded views, normalizes whitespace and Devanagari digits and distinguishes explicit fees and balances from principal. Direct alerts generally use Android post time. A matching structured bank preview uses the printed timestamp. Unsafe and unsupported inputs are discarded.
 
 When disconnected, the service requests a rebind if access is still granted. Reconnection only exposes notifications still available to Android. Permission, connection and a successful detection are independent signals.
 
 ## Identity and correction
+
+Text alert identities use the bank second, amount and kind of movement, independent of an Android repost time. Separate opaque receipts link matching bank notifications and provider PDFs to that identity, including after a correction or deletion. This comparison does not apply to CSV identities or manual entries. A PDF with multiple distinct same-second balance rows keeps those separate and uses the normal possible-repeat check. Different source times can still require review.
 
 One Room transaction writes the entry, charges, opaque replay markers and last detection time. A provider reference takes precedence over a notification identity. Debit, credit and fee receipts are distinct. Replaying an expanded notification can fill missing fields on an untouched entry. Conflicting amounts create a review candidate once per identity and disputed amount. An associated new fee also goes to Review.
 

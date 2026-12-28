@@ -1,10 +1,17 @@
 # Release notes
 
-## [0.1.1](https://github.com/shresthashim/kharcha/releases/tag/v0.1.1) · Android prerelease
+## [0.1.2](https://github.com/shresthashim/kharcha/releases/tag/v0.1.2) · Android prerelease
 
-**Android 9 or newer** · Version code 3
+**Android 9 or newer** · Version code 4
 
-[Download the signed APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.1/Kharcha-0.1.1.apk) · [SHA-256 checksum](https://github.com/shresthashim/kharcha/releases/download/v0.1.1/Kharcha-0.1.1.apk.sha256) · [Verify the signer](SECURITY.md#verify-the-android-package)
+[Download the signed APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.2/Kharcha-0.1.2.apk) · [SHA-256 checksum](https://github.com/shresthashim/kharcha/releases/download/v0.1.2/Kharcha-0.1.2.apk.sha256) · [Verify the signer](SECURITY.md#verify-the-android-package)
+
+- Open **Settings → Tracking health → NIC ASIA text alerts** to use `NICA_ALERT` previews from your default messaging app. This optional setting switches the bank source from MoBank to Messages. No inbox permission is needed.
+- Clear debits and credits enter the ledger automatically at the time printed by the bank. Exact repeats, including compatible bank statement rows, can be recognized after an edit or deletion.
+- eSewa still uses its own app notifications. Kharcha checks short and expanded previews for conflicting amounts, directions and references. It handles common wallet transfers and completed purchases and skips reminders.
+- Update an existing signed installation in place. The database format and signing identity stay the same. See [tracking setup](README.md#optional-notification-tracking) and [known limitations](KNOWN_LIMITATIONS.md).
+
+## 0.1.1 · Statement imports
 
 - Import original eSewa Excel statements and NIC ASIA MoBank text PDFs alongside [Kharcha CSV](STATEMENTS.md).
 - Choose up to four files in one visit to Android's file picker. Preview new amounts and inspect skipped matches before confirming.

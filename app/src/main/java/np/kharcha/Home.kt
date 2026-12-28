@@ -14,7 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun Home(view: Dashboard, access: Access, status: Connection, navigate: (String) -> Unit) {
+fun Home(view: Dashboard, access: Access, status: Connection, bankAlertApp: String? = null, navigate: (String) -> Unit) {
     val report = view.summary
     val month = report.month
     val rows = view.data.rows
@@ -23,8 +23,10 @@ fun Home(view: Dashboard, access: Access, status: Connection, navigate: (String)
         !status.connected -> "Listener disconnected"
         status.captureFailed || status.recoveryFailed -> "Check tracking"
         access.restricted -> "Background restricted"
-        access.available.isEmpty() -> "No supported apps found"
-        view.data.lastSeen.isEmpty() -> "Waiting for first detection"
+        bankAlertApp != null && bankAlertApp != access.messagingApp -> "Bank alerts paused"
+        access.available.isEmpty() && bankAlertApp == null ->
+            if (access.messagingApp != null) "Set up NIC ASIA text alerts" else "No supported apps found"
+        view.data.lastSeen.isEmpty() && status.lastBankAlert == null -> "Waiting for detection"
         else -> "Listener connected"
     }
     Page {
@@ -72,7 +74,7 @@ fun Home(view: Dashboard, access: Access, status: Connection, navigate: (String)
                 Shortcut(R.drawable.ic_file_down, stringResource(R.string.statement_import),
                     stringResource(R.string.import_sources)) { navigate("documents") }
                 HorizontalDivider(Modifier.padding(start = 48.dp))
-                Shortcut(R.drawable.ic_activity, "Automatic detection", "eSewa and NIC ASIA MoBank") { navigate("tracking") }
+                Shortcut(R.drawable.ic_activity, "Automatic detection", "eSewa and NIC ASIA alerts") { navigate("tracking") }
             }
             Spacer(Modifier.height(16.dp))
             if (!access.granted) AccessButton(false) else Link("Check tracking health") { navigate("tracking") }

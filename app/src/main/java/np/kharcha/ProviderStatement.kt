@@ -67,7 +67,7 @@ internal fun providerPosting(
     } else {
         digest("mobank-statement", at, out, incoming, after)
     }
-    return Posting(StatementRow(line, item, null, "", identity), after)
+    return Posting(StatementRow(line, item, null, "", identity, moBank = source == Source.BANK), after)
 }
 
 private val fee = Regex("""\b(?:fee|fees|charges?|commission|service tax)\b""")
@@ -85,7 +85,7 @@ private fun counterparty(text: String): String {
     return name.takeUnless { it.contains("account", true) || it.contains("password", true) }.orEmpty()
 }
 
-private fun providerKind(source: Source, text: String, incoming: Boolean): Kind = when {
+internal fun providerKind(source: Source, text: String, incoming: Boolean): Kind = when {
     incoming && ("refund" in text || "reversal" in text) -> Kind.REFUND
     !incoming && fee.containsMatchIn(text) -> Kind.FEE
     source == Source.WALLET && incoming &&

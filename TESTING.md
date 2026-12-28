@@ -35,6 +35,16 @@ With one disposable device connected, run `./gradlew connectedDebugAndroidTest`.
 
 A bound service confirms the Android connection. Real provider behavior requires separate device validation. Never dump active notifications or send provider data to GitHub.
 
+## Notification checks
+
+Use [the generated bank example](app/src/sharedTest/java/np/kharcha/AlertFixture.kt) and the isolated [callback tests](app/src/androidTest/java/np/kharcha/BankCaptureTest.kt). The test host creates synthetic Android notifications and an in-memory ledger. It needs no SMS access, financial accounts or provider login.
+
+1. Check setup with only a default messaging app available. Confirm the bank switch starts off. Cancel once, enable it, change the default app, then turn it off. Check the listener, direct provider status and separate session indicator.
+2. Exercise exact and near-match sender labels, wrong packages, a second profile, revocation, opt-out during processing, truncated previews, grouped updates and a hidden body. Require a complete supported bank movement. Check the last visible transaction in a stacked preview.
+3. Post equal debits and credits at one instant. Confirm both once. Replay after editing and deletion. Import matching PDF rows in each order. Retain independent manual entries and distinct balance rows.
+4. Check eSewa QR payments, receipts, completed purchases, transfers, unknown direction, failed and scheduled events, conflicting previews and one-time codes. Confirm that eSewa text in Messages cannot enter the wallet ledger.
+5. Check a bank-to-wallet top-up before and after the wallet leg arrives. Verify the matched pair contributes neither spending nor income. Inspect consent and settings in both themes and with enlarged text.
+
 ## Import checks
 
 [StatementFixtures](app/src/sharedTest/java/np/kharcha/StatementFixtures.kt) and [LegacyWorkbook](app/src/sharedTest/java/np/kharcha/LegacyWorkbook.kt) generate synthetic documents in memory. These sources are available only to tests. The combined example has five new entries, one unsettled row, NPR 695.25 in debits and NPR 700.00 in credits. Once the NPR 500 transfer matches, spending is NPR 195.25 and income is NPR 200.00. A repeat selection should show five matches and no enabled import action.
@@ -49,8 +59,8 @@ Keep the private key and password outside the checkout. Use the same signing ide
 export KHARCHA_KEYSTORE=/private/path/to/kharcha.p12
 bash scripts/sign_release.sh
 cd build/deliverables
-sha256sum -c Kharcha-0.1.1.apk.sha256
-apksigner verify --verbose --print-certs Kharcha-0.1.1.apk
+sha256sum -c Kharcha-0.1.2.apk.sha256
+apksigner verify --verbose --print-certs Kharcha-0.1.2.apk
 ```
 
 The script verifies the manifest, signature, 16 KiB ZIP alignment and four CPU architectures. Compare the signer against [the published certificate fingerprint](SECURITY.md). Retain the R8 mapping privately with the build record.

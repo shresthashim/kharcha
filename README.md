@@ -1,23 +1,23 @@
 # ![Kharcha — Your money, automatically organized.](docs/brand/cover.svg)
 
 <p align="center">
-  <strong>Track cash, eSewa and NIC ASIA MoBank in one offline NPR ledger.</strong><br>
+  <strong>Track cash, eSewa and NIC ASIA in one offline NPR ledger.</strong><br>
   Built for Nepal. No sign-up or ads.
 </p>
 
 <p align="center">
-  <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.1/Kharcha-0.1.1.apk"><img src="docs/brand/download.svg" alt="Download Kharcha 0.1.1 APK" width="206" height="50"></a>
+  <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.2/Kharcha-0.1.2.apk"><img src="docs/brand/download.svg" alt="Download Kharcha 0.1.2 APK" width="206" height="50"></a>
   <br>
   <strong>Android 9+</strong> · 11.7 MiB<br>
-  <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.1">0.1.1 prerelease</a> · <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.1/Kharcha-0.1.1.apk.sha256">SHA-256</a>
+  <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.2">0.1.2 prerelease</a> · <a href="https://github.com/shresthashim/kharcha/releases/download/v0.1.2/Kharcha-0.1.2.apk.sha256">SHA-256</a>
 </p>
 
 <details>
 <summary>Scan to open on a phone</summary>
 
 <p align="center">
-  <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.1"><img src="docs/brand/install.svg" width="205" height="205" alt="QR code for the Kharcha 0.1.1 GitHub prerelease"></a>
-  <br>Choose <strong>Kharcha-0.1.1.apk</strong> under Assets.
+  <a href="https://github.com/shresthashim/kharcha/releases/tag/v0.1.2"><img src="docs/brand/install.svg" width="205" height="205" alt="QR code for the Kharcha 0.1.2 GitHub prerelease"></a>
+  <br>Choose <strong>Kharcha-0.1.2.apk</strong> under Assets.
 </p>
 
 </details>
@@ -32,12 +32,12 @@
 
 ## Your first payment
 
-1. **Install** the [signed APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.1/Kharcha-0.1.1.apk) from GitHub Releases. Open it from Downloads and follow Android’s prompts. You can [verify the file and signing certificate](SECURITY.md#verify-the-android-package) before installing.
+1. **Install** the [signed APK](https://github.com/shresthashim/kharcha/releases/download/v0.1.2/Kharcha-0.1.2.apk) from GitHub Releases. Open it from Downloads and follow Android’s prompts. You can [verify the file and signing certificate](SECURITY.md#verify-the-android-package) before installing.
 2. Choose **Continue without access**. Tap **Add entry**, select Expense or Income, enter an amount and choose Cash, eSewa or NIC ASIA. Check the Nepal date and time, then tap **Save entry**.
 3. In **Transactions**, tap a row to edit, exclude or delete it. To change several entries, filter the list and long-press a row or tap **Select**. **Select all** applies to the filtered results. Choose the fields to replace and check the count before confirming.
 4. Open **Analytics** to compare dates, categories and payment sources. In **Settings**, set optional monthly limits and choose System, Light or Dark.
 
-**Updating from the signed 0.1.0 app?** Open the new APK and choose **Update**. Keep Kharcha installed to preserve your ledger. Check **Settings → About Kharcha** for version 0.1.1, build 3.
+**Already using signed 0.1.0 or 0.1.1?** Open the new APK and choose **Update**. Keep Kharcha installed to preserve your ledger. Check **Settings → About Kharcha** for version 0.1.2, build 4.
 
 **Already using the evaluation APK?** The signed app installs separately and starts empty. Keep your old copy until you have [moved your entries](STATEMENTS.md#move-from-the-evaluation-build) and checked the totals.
 
@@ -79,7 +79,22 @@ Amounts use integer paisa. Dates use the Gregorian calendar in Nepal time. Weeks
 
 ## Optional notification tracking
 
-Open **Settings → Tracking health** to check notification access, listener connection and the last detection for each provider. Android grants broad notification access. Kharcha checks the exact source package and Android profile before reading content. Only supported eSewa and NIC ASIA MoBank notifications are eligible.
+Open **Settings → Tracking health** and grant Android notification access to Kharcha. The screen shows whether Android connected the listener and when Kharcha last recognized a transaction.
+
+| Where you receive alerts | How to set it up |
+| --- | --- |
+| **NIC ASIA in Messages** | Turn on **NIC ASIA text alerts** and confirm your default messaging app. Keep notifications and message previews enabled for `NICA_ALERT`. MoBank can be absent. |
+| **eSewa** | Allow notifications in the eSewa app and Android settings. Tap the settings icon beside eSewa to check. Kharcha uses eSewa app notifications only. |
+| **NIC ASIA MoBank** | Leave **NIC ASIA text alerts** off to use notifications from MoBank itself. Statement imports work with either choice. |
+
+<p align="center">
+  <img src="docs/screenshots/bank-alerts.png" width="36%" alt="Tracking health with eSewa and NIC ASIA text alerts in light mode">
+  <img src="docs/screenshots/bank-alerts-night.png" width="36%" alt="Tracking health with a detected bank alert in dark mode">
+</p>
+
+**Clear bank debits and credits are recorded automatically.** Kharcha uses the bank’s date and time. A possible repeat or a one-sided wallet transfer may still need **Review**. Check unexpected entries against your statement. A sender label alone cannot prove who sent a message.
+
+Text alerts start off. Enabling them checks supported notifications still visible in Android, then listens for new ones. Kharcha checks the exact app, profile and sender before reading message text. It never opens the SMS inbox or saves message bodies. If you change default messaging apps, switch text alerts off and on to approve the new app.
 
 **Provider coverage is still being tested.** Emulator checks use synthetic examples. A connected listener cannot recover every missed payment. Dismissed, hidden or never-posted alerts may require a manual entry or [statement reconciliation](STATEMENTS.md). See [physical phone testing](https://github.com/shresthashim/kharcha/issues/1) and [known limitations](KNOWN_LIMITATIONS.md).
 

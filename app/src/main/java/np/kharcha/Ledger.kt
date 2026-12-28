@@ -27,6 +27,20 @@ internal fun Detection.receipts(event: String): List<String> = buildList {
     if (reference.isNotBlank()) add(digest("reference", source, reference.uppercase(), leg))
 }
 
+// The bank prints a whole-second transaction time. A route marker can match an alert
+// across sources, but must never replace a PDF's balance or a provider's own reference.
+internal enum class BankRoute { ALERT, MOBANK, PDF }
+
+internal fun Detection.bankKey(route: BankRoute): String? {
+    if (source != Source.BANK || (state != State.CONFIRMED && kind !in setOf(Kind.FUND, Kind.SETTLE))) return null
+    val leg = when (kind) {
+        Kind.INCOME, Kind.FUND, Kind.SETTLE, Kind.FEE -> kind.name
+        Kind.BANK_TRANSFER, Kind.QR, Kind.PAYMENT, Kind.CASH -> "debit"
+        else -> return null
+    }
+    return digest("nic-alert", route, leg, time / 1000, value)
+}
+
 internal fun Detection.mayRepeat(prior: Entry): Boolean {
     if (prior.source != source || prior.value != value || prior.kind.incoming != kind.incoming) return false
     if ((kind == Kind.FEE) != (prior.kind == Kind.FEE)) return false
@@ -61,7 +75,7 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
     suspend fun record(row: Detection, notificationKey: String, postedAt: Long): Int = write {
         require(row.source in Source.providers)
         val event = digest("notification", notificationKey, postedAt)
-        val principal = addOnce(row, event)
+        val principal = addOnce(row, event, route = BankRoute.MOBANK)
         var added = principal.count
         row.fee?.let { fee ->
             val charge = row.copy(
@@ -78,15 +92,30 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
         added
     }
 
+    internal suspend fun recordBankAlert(row: Detection): Int = write {
+        val event = requireNotNull(row.bankKey(BankRoute.ALERT))
+        // Keep the MoBank app health stamp separate from messaging notifications.
+        addOnce(row, event, route = BankRoute.ALERT).count
+    }
+
     internal data class Insertion(val count: Int, val ambiguous: Boolean = false)
 
     internal suspend fun LedgerDao.addOnce(
-        row: Detection, event: String, batch: Long? = null, explicitCategory: Category? = null, note: String = ""
+        row: Detection, event: String, batch: Long? = null, explicitCategory: Category? = null, note: String = "",
+        route: BankRoute? = null
     ): Insertion {
         val keys = row.receipts(event)
-        val matches = receipts(keys).associateBy { it.digest }
+        val slot = route?.let(row::bankKey)
+        val counterparts = when {
+            slot == null || route == BankRoute.PDF -> emptyList()
+            route == BankRoute.ALERT -> listOfNotNull(row.bankKey(BankRoute.MOBANK), row.bankKey(BankRoute.PDF))
+            else -> listOfNotNull(row.bankKey(BankRoute.ALERT))
+        }
+        val matches = receipts(keys + listOfNotNull(slot) + counterparts).associateBy { it.digest }
+        val newSlot = slot?.takeUnless(matches::containsKey)
         // Prefer the provider reference over the notification identity, independent of query order.
         val match = keys.asReversed().firstNotNullOfOrNull(matches::get)
+            ?: if (newSlot != null) counterparts.firstNotNullOfOrNull(matches::get) else null
         if (match != null) {
             val current = match.entryId?.let { entry(it) }
             val unseen = keys.filterNot(matches::containsKey)
@@ -102,12 +131,29 @@ class Ledger @Inject constructor(private val provider: Provider<LedgerDb>) {
                 val disputed = row.copy(state = State.REVIEW, reference = if (reusedReference) "" else row.reference)
                 return insertPayment(disputed, unseen + identity, true, batch, explicitCategory, note)
             }
-            if (unseen.isNotEmpty()) remember(unseen.map { Receipt(it, match.entryId) })
+            val bindings = unseen + listOfNotNull(newSlot)
+            if (bindings.isNotEmpty()) remember(bindings.map { Receipt(it, match.entryId) })
             if (current != null && !current.corrected) enrich(current, row)
             return Insertion(0, current == null || current.possibleDuplicate)
         }
-        val near = near(row.source, row.value, row.time - 90_000, row.time + 90_000)
-        return insertPayment(row, keys, near.any(row::mayRepeat), batch, explicitCategory, note)
+        val near = near(row.source, row.value, row.time - 90_000, row.time + 90_000).filter(row::mayRepeat)
+        val bindings = keys + listOfNotNull(newSlot)
+        if (route == BankRoute.ALERT && near.isNotEmpty()) {
+            // Existing 0.1.1 ledgers have no route markers. Only link one exact, untouched entry.
+            val same = near.filter {
+                !it.manual && !it.corrected && it.state == State.CONFIRMED && it.kind == row.kind &&
+                    it.time / 1000 == row.time / 1000
+            }.singleOrNull()
+            if (same != null) {
+                remember(bindings.map { Receipt(it, same.id) })
+                return Insertion(0)
+            }
+            // Equal amounts with distinct bank timestamps are separate events.
+            val known = near.mapNotNull { row.copy(time = it.time).bankKey(BankRoute.ALERT) }
+                .distinct().chunked(500).flatMap { receipts(it) }.mapNotNull { it.entryId }.toSet()
+            return insertPayment(row, bindings, near.any { it.id !in known }, batch, explicitCategory, note)
+        }
+        return insertPayment(row, bindings, near.isNotEmpty(), batch, explicitCategory, note)
     }
 
     private suspend fun LedgerDao.enrich(current: Entry, row: Detection) {
