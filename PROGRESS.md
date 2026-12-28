@@ -1,8 +1,8 @@
 # Project status
 
-## Android 0.1.1 · Under review
+## Android 0.1.1 prerelease
 
-The [public prerelease](https://github.com/shresthashim/kharcha/releases/tag/v0.1.0) remains 0.1.0. The next build uses `np.kharcha.app`, version code 3, and the existing ledger schema.
+The [0.1.1 prerelease](https://github.com/shresthashim/kharcha/releases/tag/v0.1.1) uses `np.kharcha.app`, version code 3, and the existing ledger schema. [PR #20](https://github.com/shresthashim/kharcha/pull/20) covers provider imports, previews and verification.
 
 The [import guide](STATEMENTS.md) covers direct eSewa XLS and XLSX and NIC ASIA MoBank text PDF imports alongside Kharcha CSV. The readers inspect the document signature, validate the layout and check balances before returning any rows. A selection of up to four documents shares one preview and one database transaction. No new dependency, permission or notification source was added.
 
@@ -11,8 +11,10 @@ The [import guide](STATEMENTS.md) covers direct eSewa XLS and XLSX and NIC ASIA 
 | Android builds | Debug, instrumentation and optimized release builds passed, as did both manifest audits and 16 KiB release ZIP alignment. Local offline lint reported zero errors, seven version notices in debug and one target SDK notice in release. |
 | Local unit tests | 49 passed. Synthetic inputs cover Excel date systems, compact workbooks, shared strings, compressed PDFs, repeated headings, malformed data and size limits. |
 | Android 9 emulator | 50 passed offline on a fresh test installation. Seven document checks also passed at 320 dp with 160% text. Reusing a completed setup once caused the first-launch test to time out. The [test guide](TESTING.md) now explains how to repeat it. |
+| Android 15 emulator | The [import workflow](https://github.com/shresthashim/kharcha/actions/runs/52243721921) passed 49 unit tests and 50 Android tests with no failures or skips. |
+| Signed update | Android 9 accepted an offline upgrade over signed 0.1.0. The original synthetic payment exported identically before and after the upgrade. Selecting XLS and PDF together through Android Downloads added all seven new entries and matched the internal transfer. An overlapping XLSX added just the one new payment. |
 | Import and reconciliation | Synthetic mixed imports checked the preview, atomic writes, transfer matching, repeated downloads, edited and deleted bank entries, and failure of a second file. Independently generated workbooks up to 4,750 rows and a compressed PDF also parsed locally. |
-| Documentation | Local links checked. The README and statement guide fit 320, 390, 768 and 940 pixel viewports in a local Markdown rendering. Screenshots show only generated examples. |
+| Documentation | The README and statement guide fit 320, 390, 768 and 940 pixel viewports in a local Markdown rendering. The QR code decoded to the 0.1.1 release page at four sizes. Screenshots show only generated examples. |
 
 The layouts are deliberately narrow. Physical phone pickers, other statement revisions and notification delivery remain open checks. See [known limitations](KNOWN_LIMITATIONS.md), [issue #1](https://github.com/shresthashim/kharcha/issues/1) and the [Android checks](https://github.com/shresthashim/kharcha/actions/workflows/android.yml).
 
