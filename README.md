@@ -50,6 +50,20 @@
 
 </details>
 
+## Import your statements
+
+**In development for 0.1.1** · The [public 0.1.0 APK](https://github.com/shresthashim/kharcha/releases/tag/v0.1.0) imports Kharcha CSV only.
+
+Save your **eSewa Statement Report** (`.xls` or `.xlsx`) and **NIC ASIA MoBank Electronic Account Statement** (text `.pdf`) in Downloads. Open **Settings → Import and export → Choose statements**. Select either file or long-press to choose both. No spreadsheet conversion or bank login is needed.
+
+<p align="center">
+  <a href="docs/screenshots/documents.png"><img src="docs/screenshots/documents.png" width="31%" alt="Choose statements for eSewa, NIC ASIA MoBank or Kharcha"></a>
+  <a href="docs/screenshots/provider-statement.png"><img src="docs/screenshots/provider-statement.png" width="31%" alt="Light statement preview with five new entries and one unsettled entry"></a>
+  <a href="docs/screenshots/provider-statement-night.png"><img src="docs/screenshots/provider-statement-night.png" width="31%" alt="Dark statement preview showing the same synthetic entries"></a>
+</p>
+
+Check the source, amounts and skipped matches before saving. Preview totals include transfers. Kharcha reconciles both sides when you import and sends uncertain matches to **Review**. See [supported layouts, limits and troubleshooting](STATEMENTS.md).
+
 ## How spending is counted
 
 Moving **NPR 5,000** from your bank to your own eSewa wallet and spending **NPR 1,200** at a shop should show **NPR 1,200 spent**. Kharcha links the two sides of a top-up when the source, direction, timing and transfer details agree. A separate NPR 5 fee would bring spending to NPR 1,205.
@@ -67,13 +81,13 @@ Amounts use integer paisa. Dates use the Gregorian calendar in Nepal time. Weeks
 
 Open **Settings → Tracking health** to check notification access, listener connection and the last detection for each provider. Android grants broad notification access. Kharcha checks the exact source package and Android profile before reading content. Only supported eSewa and NIC ASIA MoBank notifications are eligible.
 
-**Provider coverage is still being tested.** Emulator checks use synthetic examples. A connected listener cannot recover every missed payment. Dismissed, hidden or never-posted alerts may require a manual entry or [CSV reconciliation](STATEMENTS.md). See [physical phone testing](https://github.com/shresthashim/kharcha/issues/1) and [known limitations](KNOWN_LIMITATIONS.md).
+**Provider coverage is still being tested.** Emulator checks use synthetic examples. A connected listener cannot recover every missed payment. Dismissed, hidden or never-posted alerts may require a manual entry or [statement reconciliation](STATEMENTS.md). See [physical phone testing](https://github.com/shresthashim/kharcha/issues/1) and [known limitations](KNOWN_LIMITATIONS.md).
 
 ## Your data stays on the device
 
 - The ledger is encrypted with SQLCipher. Android Keystore protects its database secret. Enable the optional app lock under **Settings → Privacy and security**.
 - The app requests no internet, SMS or accessibility permission. It has no cloud backup or telemetry. You can use the manual ledger with notification access off.
-- **Import and export** previews local CSV files and saves a transaction CSV or a [one-page PDF report](docs/screenshots/report.png). Exports are unencrypted, survive app deletion and need their own safe storage.
+- **Import and export** previews local statements and saves a transaction CSV or a [one-page PDF report](docs/screenshots/report.png). Exports are unencrypted, survive app deletion and need their own safe storage.
 
 ## Build from source
 

@@ -1,12 +1,12 @@
-# Known limitations in 0.1.0
+# Known limitations
 
 ## Validation still needed
 
 - No physical Android phone was available. The two Google Play listings identify package names and source artwork. They cannot establish notification wording, timing, app signatures or detection coverage. All automated examples are synthetic. See [issue #1](https://github.com/shresthashim/kharcha/issues/1).
 - A disposable Android 9 emulator verified listener binding, reboot and revocation. Real background restrictions, grouped updates, app-specific redaction, OEM file pickers and physical biometric sensors still need testing.
-- The signed APK is a prerelease. A disposable Android 9 emulator verified offline installation and a same-version reinstall. Upgrades from an earlier public release and behavior on individual manufacturers’ devices remain untested.
+- The [public APK](https://github.com/shresthashim/kharcha/releases/tag/v0.1.0) is a prerelease. Version 0.1.1 is under review. Behavior on individual manufacturers’ devices still needs verification.
 - Android may restrict installation or notification access for apps from outside an app store. Manual entry works without notification access. Follow [Android’s restricted settings guidance](https://support.google.com/android/answer/12623953) and your device policy.
-- The release targets API 36. Lint reports one target SDK notice for release and 16 additional build and dependency updates for debug. Test target changes before adopting them.
+- The app targets API 36. Lint reports a target SDK notice and additional build and dependency updates for debug. Test target changes before adopting them.
 
 ## Recording and correction
 
@@ -20,5 +20,7 @@
 - The signed app (`np.kharcha.app`) starts with an empty ledger separate from the earlier debug app (`np.kharcha`). Both may appear as Kharcha on a phone with an older build. Check the version under **Settings → About Kharcha**. Only enable notification access on the copy you intend to use. To move entries, export CSV from the older copy, preview it in the new one and verify totals before removing anything.
 - No remote copy or password recovery exists. Losing access to the Keystore secret can make the database unreadable. Keep an Android authentication method enrolled if you enable the app lock. The lock covers the UI. The listener can continue recording in the background.
 - Exported CSV and PDF files are unencrypted and survive a reset. CSV preserves the listed transactions and notes. It omits settings, learned rules, budgets, transfer links, provider balance metadata and encrypted replay history. It cannot restore the complete app state.
-- Imports require the [documented UTF-8 CSV format](STATEMENTS.md), up to 2 MiB and 5,000 rows per file. Excel and provider-specific layouts are unverified. Some device-specific file providers are intentionally excluded. Use Android Downloads or supported local storage.
+- The public 0.1.0 APK imports UTF-8 CSV only. Version 0.1.1 also accepts the [documented eSewa Excel and MoBank PDF layouts](STATEMENTS.md). Select up to four files of 2 MiB each, with 5,000 records in total. Use Android Downloads or supported local storage. Some manufacturer file providers are excluded.
+- Support is specific to single-sheet eSewa BIFF8 XLS and XLSX reports and original MoBank NPR text PDFs with conventional cross-reference tables and individual text cells. Scans, locked files, changed layouts, unsupported encodings, formulas and missing balances can prevent import. A matching layout cannot prove where a file came from. Check the source and amounts before confirming.
+- Bank rows lack a transaction reference. Overlapping reports match by timestamp, amounts and resulting balance. Re-entered payments, different notification times and converted CSV files can lack a common identity. Inspect possible repeats and transfer matches in **Review**.
 - Report generation and filtering use an in-memory snapshot of ledger entries. Large multi-year ledgers have not been performance-tested on low-memory hardware.

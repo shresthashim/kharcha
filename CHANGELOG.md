@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.1.1 · Unreleased
+
+**Android 9 or newer** · Version code 3
+
+- Import original eSewa Excel statements and NIC ASIA MoBank text PDFs alongside [Kharcha CSV](STATEMENTS.md).
+- Choose up to four files in one visit to Android's file picker. Preview new amounts and inspect skipped matches before confirming.
+- Check status, record counts and running balances before saving. Reconcile overlapping reports and keep prior edits and deletions.
+- Open the importer from an empty Home screen. Existing signed installations can update in place with the same signing identity.
+
 ## [0.1.0](https://github.com/shresthashim/kharcha/releases/tag/v0.1.0) · Android prerelease
 
 **Android 9 or newer** · NPR · English · Nepal time · Version code 2

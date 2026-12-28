@@ -19,7 +19,7 @@ The [Android workflow](.github/workflows/android.yml) runs both builds and manif
 
 ## Exercise the app
 
-With one disposable device connected, run `./gradlew connectedDebugAndroidTest`. On a clean Android 15 emulator, `bash scripts/emulator_checks.sh` also collects synthetic screenshots from the test host. The actual ledger activity uses a secure window. Never capture a real user's financial screen or publish device logs.
+With one disposable device connected, run `./gradlew connectedDebugAndroidTest`. The first-launch test requires a fresh Kharcha Dev installation. Reinstalling the debug APK with `adb install -r` keeps the completed onboarding state. Use a fresh disposable test profile for another full run. On a clean Android 15 emulator, `bash scripts/emulator_checks.sh` also collects synthetic screenshots from the test host. The actual ledger activity uses a secure window. Never capture a real user's financial screen or publish device logs.
 
 | Area | What to check |
 | --- | --- |
@@ -28,11 +28,18 @@ With one disposable device connected, run `./gradlew connectedDebugAndroidTest`.
 | Selection | Create three entries, including two equal amounts. Edit one. Filter to two, use **Select all**, change one field and delete the pair. Verify that the hidden row and its notes survived. |
 | Accounting | Match both sides of a synthetic NPR 5,000 top-up and a separate fee. A subsequent NPR 1,200 purchase contributes just NPR 1,200 plus the fee. Unresolved repeats stay in Review. |
 | Visuals | Inspect a 320 dp screen and a regular phone at normal and 160% text. Check light, dark and system appearance, the calendar, tab labels, untinted provider icons and keyboard clearance. |
-| Local files | Preview the [sample CSV](STATEMENTS.md), cancel, import and reimport. Check the skipped count, a lock during file selection, an interrupted write and PDF dates. Remove exported test files. |
+| Local files | Preview the [sample CSV](STATEMENTS.md#prepare-a-kharcha-csv), cancel, import and reimport. Check the skipped count, a lock during file selection, an interrupted write and PDF dates. Remove exported test files. |
+| Provider statements | Select synthetic XLS and PDF together, inspect the preview and confirm once. Reimport the same data as XLSX plus PDF. Check transfer matching, overlapping dates, edits and deletions. A malformed second file must leave the entire ledger unchanged. |
 | Storage and lock | Exercise Room migrations, a missing or damaged wrapped key, authentication cancellation, lock delays, process death and reset in a disposable profile. Verify no automatic ledger replacement. |
 | Notifications | Check source rejection before a payload read. Test grant, binding, reboot, reconnection and revocation on an empty emulator. Inspect only Kharcha's service state. |
 
 A bound service confirms the Android connection. Real provider behavior requires separate device validation. Never dump active notifications or send provider data to GitHub.
+
+## Import checks
+
+[StatementFixtures](app/src/sharedTest/java/np/kharcha/StatementFixtures.kt) and [LegacyWorkbook](app/src/sharedTest/java/np/kharcha/LegacyWorkbook.kt) generate synthetic documents in memory. These sources are available only to tests. The combined example has five new entries, one unsettled row, NPR 695.25 in debits and NPR 700.00 in credits. Once the NPR 500 transfer matches, spending is NPR 195.25 and income is NPR 200.00. A repeat selection should show five matches and no enabled import action.
+
+Use the system picker on a disposable phone as well. Try single selection, long-press selection from Downloads, generic MIME types and a PDF filename with two dots. Reject cloud authorities, more than four files, oversize files and more than 5,000 combined records. Check previews at large text sizes in both themes. Keep real statements off test devices, CI and public bug reports.
 
 ## Sign a mobile build
 
@@ -42,8 +49,8 @@ Keep the private key and password outside the checkout. Use the same signing ide
 export KHARCHA_KEYSTORE=/private/path/to/kharcha.p12
 bash scripts/sign_release.sh
 cd build/deliverables
-sha256sum -c Kharcha-0.1.0.apk.sha256
-apksigner verify --verbose --print-certs Kharcha-0.1.0.apk
+sha256sum -c Kharcha-0.1.1.apk.sha256
+apksigner verify --verbose --print-certs Kharcha-0.1.1.apk
 ```
 
 The script verifies the manifest, signature, 16 KiB ZIP alignment and four CPU architectures. Compare the signer against [the published certificate fingerprint](SECURITY.md). Retain the R8 mapping privately with the build record.
