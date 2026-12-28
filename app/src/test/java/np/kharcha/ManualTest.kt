@@ -13,7 +13,7 @@ class ManualTest {
 
     @Test fun cashCannotTriggerNotificationParsing() {
         assertEquals(listOf(Source.WALLET, Source.BANK), Source.providers)
-        assertNull(readApproved("", 1) { error("Unexpected access") })
+        assertNull(Source.approved(Source.CASH.app))
         assertNull(Parser.parse(Source.CASH, 1, "Paid NPR 200"))
         assertThrows(IllegalArgumentException::class.java) { original.copy(manual = false) }
     }

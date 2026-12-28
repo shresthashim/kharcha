@@ -7,12 +7,61 @@ class ParserTest {
     private fun bank(text: String) = Parser.parse(Source.BANK, 1L, text)
     private fun wallet(text: String) = Parser.parse(Source.WALLET, 2L, text)
 
-    @Test fun checksSourceBeforeReadingAnything() {
+    @Test fun onlyExactProviderPackagesAreDirectSources() {
         for (invalid in listOf("", "example", "com.f1soft.esewa.fake", "com.f1soft.ESEWA", "com.f1soft")) {
-            assertNull(readApproved(invalid, 1L) { error("Unexpected access") })
+            assertNull(Source.approved(invalid))
         }
-        assertEquals(Source.WALLET, readApproved("com.f1soft.esewa", 1L) { "Paid NPR 25" }?.source)
-        assertEquals(Source.BANK, readApproved("com.f1soft.nicasiamobilebanking", 1L) { "Debited Rs 1" }?.source)
+        assertEquals(Source.WALLET, Source.approved("com.f1soft.esewa"))
+        assertEquals(Source.BANK, Source.approved("com.f1soft.nicasiamobilebanking"))
+    }
+
+    @Test fun messagingAppsAreNeverDirectProviders() {
+        assertNull(Source.approved(AlertFixture.APP))
+        assertNull(Source.approved("com.android.messaging"))
+        assertNull(Source.approved("com.google.android.apps.messaging"))
+        assertNull(Source.approved("com.samsung.android.messaging"))
+    }
+
+    @Test fun esewaAppPreviewsDistinguishIncomeAndCompletedPurchases() {
+        fun preview(title: String, text: String, big: String = "") =
+            providerPreview(Source.WALLET, 1L, title, text, big)
+        val paid = checkNotNull(preview("Payment successful", "You made a payment of Rs. 84.75 to Test Cafe"))
+        assertEquals(Kind.PAYMENT, paid.kind)
+        assertEquals(State.CONFIRMED, paid.state)
+        assertEquals(8475L, paid.value)
+        val repeated = "Received Rs. 99 from Sample"
+        val income = checkNotNull(preview(repeated, repeated, "$repeated. Ref: DEMO-01"))
+        assertEquals(Kind.INCOME, income.kind)
+        assertEquals("DEMO-01", income.reference)
+        assertEquals(State.CONFIRMED, income.state)
+        assertEquals(Kind.INCOME, preview("Money transferred from Demo", "NPR 140")?.kind)
+        assertEquals(Kind.WALLET_TRANSFER, preview("Money transferred from your wallet to Demo", "NPR 140")?.kind)
+        val load = checkNotNull(preview("Money transferred from NIC ASIA", "Rs. 2,000.00"))
+        assertEquals(Kind.LOAD, load.kind)
+        assertEquals(State.REVIEW, load.state)
+        assertEquals(Kind.LOAD, preview("Top-up successful", "Rs. 2,000")?.kind)
+        assertEquals(State.REVIEW, preview("Payment successful", "NPR 600")?.state)
+        assertEquals(Kind.QR, preview("QR payment", "You paid Rs 30.00")?.kind)
+    }
+
+    @Test fun rejectConflictingOrSensitiveWalletPreviews() {
+        fun preview(title: String, text: String, big: String) =
+            providerPreview(Source.WALLET, 1L, title, text, big)
+        assertNull(preview("eSewa", "Paid NPR 9", "Paid NPR 10"))
+        assertNull(preview("eSewa", "Paid NPR 9. Ref: DEMO-01", "Paid NPR 9. Ref: DEMO-02"))
+        assertNull(preview("eSewa", "Received NPR 10", "Paid NPR 10"))
+        assertNull(preview("Transaction pending", "Paid NPR 11", "Paid NPR 11"))
+        assertNull(preview("eSewa", "OTP", "Paid NPR 100"))
+        assertNull(preview("eSewa", "Received NPR 10", "Cashback offer. Received NPR 10"))
+    }
+
+    @Test fun esewaRemindersAndFailedPaymentsDoNotReachTheLedger() {
+        for (notice in listOf("Payment reminder", "Upcoming payment", "Scheduled payment",
+            "Payment failed", "Payment request", "Latest offer", "Transaction cancelled")) {
+            assertNull(providerPreview(Source.WALLET, 1, notice, "You paid Rs. 75 to Test Store", ""))
+        }
+        assertNull(wallet("You paid Rs. 75 last month. Pay again"))
+        assertEquals(State.CONFIRMED, wallet("You successfully paid Rs. 75 to Test Store")?.state)
     }
 
     @Test fun preciseAmounts() {

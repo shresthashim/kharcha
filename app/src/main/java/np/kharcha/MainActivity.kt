@@ -108,7 +108,7 @@ private fun LedgerContent(
         view.data.failed -> Failure("Encrypted ledger unavailable", model::retry)
         else -> LedgerApp(
             view, rememberAccess(), status.copy(lastSeen = view.data.lastSeen), options, model.actions,
-            privacy, model.documents, pick, model::theme
+            privacy, model.documents, pick, model::bankAlerts, model::theme
         )
     }
 }

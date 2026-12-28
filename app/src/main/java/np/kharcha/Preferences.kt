@@ -17,7 +17,8 @@ data class Options(
     val onboarded: Boolean = false,
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     val failed: Boolean = false,
-    val lock: LockDelay = LockDelay.OFF
+    val lock: LockDelay = LockDelay.OFF,
+    val bankAlertApp: String? = null
 )
 
 private val Context.settings by preferencesDataStore("preferences")
@@ -28,15 +29,20 @@ class Preferences @Inject constructor(@ApplicationContext context: Context) {
     private val onboarded = booleanPreferencesKey("onboarded")
     private val appearance = stringPreferencesKey("appearance")
     private val lockDelay = stringPreferencesKey("lock_delay")
+    private val alertApp = stringPreferencesKey("nic_bank_alert_app")
     val options = settings.data.map { data ->
         Options(
             onboarded = data[onboarded] ?: false,
             theme = ThemeChoice.entries.firstOrNull { it.name == data[appearance] } ?: ThemeChoice.SYSTEM,
-            lock = LockDelay.fromStored(data[lockDelay])
+            lock = LockDelay.fromStored(data[lockDelay]),
+            bankAlertApp = data[alertApp]?.takeIf { it.isNotBlank() }
         )
     }.catch { emit(Options(failed = true)) }
 
     suspend fun finishSetup() { settings.edit { it[onboarded] = true } }
     suspend fun lock(delay: LockDelay) { settings.edit { it[lockDelay] = delay.name } }
     suspend fun theme(choice: ThemeChoice) { settings.edit { it[appearance] = choice.name } }
+    suspend fun bankAlerts(app: String?) {
+        settings.edit { if (app == null) it.remove(alertApp) else it[alertApp] = app }
+    }
 }

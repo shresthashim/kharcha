@@ -53,6 +53,72 @@ fun ComposeContentTestRule.captureFixture(name: String, node: SemanticsMatcher? 
 class TrackingTest {
     @get:Rule val ui = createComposeRule()
 
+    @Test fun bankAlertsRequireConsentAndPauseWhenMessagingAppChanges() {
+        val access = mutableStateOf(Access(true, Source.providers.toSet(), false, AlertFixture.APP))
+        val approved = mutableStateOf<String?>(null)
+        val status = mutableStateOf(Connection(connected = true))
+        val dark = mutableStateOf(false)
+        ui.setContent {
+            KharchaTheme(dark.value) {
+                Surface(Modifier.fillMaxSize()) {
+                    Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(edge)) {
+                        Tracking(access.value, status.value, approved.value) { approved.value = it }
+                    }
+                }
+            }
+        }
+        val toggle = ui.onNodeWithText("NIC ASIA text alerts")
+        ui.onNodeWithContentDescription("eSewa notification settings").performScrollTo().assertIsDisplayed()
+        toggle.performScrollTo().assertIsOff().performClick()
+        ui.onNodeWithText("example.messages", substring = true).assertIsDisplayed()
+        ui.onNodeWithText("Cancel").performClick()
+        toggle.assertIsOff().performClick()
+        ui.onNodeWithText("Enable bank alerts").performClick()
+        toggle.assertIsOn()
+        ui.onNodeWithText("NIC ASIA MoBank").assertDoesNotExist()
+        ui.onNodeWithText("Waiting for a visible", substring = true).performScrollTo().assertIsDisplayed()
+        ui.runOnIdle {
+            check(approved.value == AlertFixture.APP)
+            status.value = status.value.copy(lastBankAlert = AlertFixture.time)
+        }
+        ui.onNodeWithText("Messaging app notification settings").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText(recordedTime(AlertFixture.time)).assertIsDisplayed()
+        ui.captureFixture("bank-alerts")
+        ui.runOnIdle { dark.value = true }
+        ui.captureFixture("bank-alerts-night")
+        ui.runOnIdle { access.value = access.value.copy(messagingApp = "new.default") }
+        ui.onNodeWithText("Paused because", substring = true).performScrollTo().assertIsDisplayed()
+        toggle.performScrollTo().performClick().assertIsOff()
+        ui.runOnIdle {
+            check(approved.value == null)
+            access.value = access.value.copy(messagingApp = null)
+        }
+        toggle.assertIsNotEnabled()
+        ui.onNodeWithText("Choose a default SMS app", substring = true).performScrollTo().assertIsDisplayed()
+        ui.runOnIdle { access.value = access.value.copy(granted = false, messagingApp = AlertFixture.APP) }
+        toggle.assertIsNotEnabled()
+    }
+
+    @Test fun largerTextKeepsBankConsentAndSwitchReachable() {
+        val approved = mutableStateOf<String?>(null)
+        ui.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
+                KharchaTheme(true) {
+                    Surface(Modifier.fillMaxSize()) {
+                        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(edge)) {
+                            Tracking(Access(true, emptySet(), false, AlertFixture.APP), Connection(),
+                                approved.value) { approved.value = it }
+                        }
+                    }
+                }
+            }
+        }
+        val toggle = ui.onNodeWithText("NIC ASIA text alerts")
+        toggle.performScrollTo().assertIsDisplayed().performClick()
+        ui.onNodeWithText("Enable bank alerts").assertIsDisplayed().performClick()
+        toggle.performScrollTo().assertIsOn().performClick().assertIsOff()
+    }
+
     @Test fun distinguishesAccessFromConnectivityAndDetection() {
         val access = mutableStateOf(Access(false, emptySet(), false))
         val status = mutableStateOf(Connection())
@@ -67,14 +133,14 @@ class TrackingTest {
         }
         ui.onNodeWithText("Off").assertIsDisplayed()
         ui.onNodeWithText("Disconnected").assertIsDisplayed()
-        ui.onAllNodesWithText("None yet").assertCountEquals(2)
+        ui.onAllNodesWithText("None yet").assertCountEquals(1)
         ui.captureFixture("tracking")
         ui.runOnIdle { access.value = Access(true, setOf(Source.WALLET), false) }
         ui.onNodeWithText("Granted").assertExists()
         ui.onNodeWithText("Disconnected").assertExists()
         ui.runOnIdle { status.value = Connection(connected = true) }
         ui.onNodeWithText("Connected").assertExists()
-        ui.onAllNodesWithText("None yet").assertCountEquals(2)
+        ui.onAllNodesWithText("None yet").assertCountEquals(1)
         ui.runOnIdle { access.value = access.value.copy(granted = false) }
         ui.onNodeWithText("Disconnected").assertExists()
         ui.onNodeWithText("Open notification access").performScrollTo().assertIsDisplayed()

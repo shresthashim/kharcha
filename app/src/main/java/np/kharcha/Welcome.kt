@@ -32,8 +32,14 @@ fun Welcome(access: Access, finish: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     SourceMark(source, 36.dp)
-                    Text(if (source == Source.BANK) "NIC ASIA MoBank" else source.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                    Text(if (source in access.available) stringResource(R.string.installed) else stringResource(R.string.unavailable),
+                    val optional = source == Source.BANK && source !in access.available && access.messagingApp != null
+                    Text(if (source == Source.BANK && !optional) "NIC ASIA MoBank" else source.label,
+                        Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    Text(when {
+                        optional -> stringResource(R.string.alert_optional)
+                        source in access.available -> stringResource(R.string.installed)
+                        else -> stringResource(R.string.unavailable)
+                    },
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (index == 0) HorizontalDivider(Modifier.padding(start = 60.dp), thickness = .5.dp)
@@ -61,7 +67,7 @@ fun SettingsPage(options: Options, changeTheme: (ThemeChoice) -> Unit, navigate:
         Title(stringResource(R.string.nav_settings))
         Section("Your ledger")
         SurfaceGroup {
-            Shortcut(R.drawable.ic_activity, stringResource(R.string.tracking), "Notification access and recent detections") { navigate("tracking") }
+            Shortcut(R.drawable.ic_activity, stringResource(R.string.tracking), "eSewa notifications and NIC ASIA alerts") { navigate("tracking") }
             HorizontalDivider(Modifier.padding(start = 50.dp))
             Shortcut(R.drawable.ic_target, "Monthly limits", "Overall spending and categories") { navigate("budgets") }
             HorizontalDivider(Modifier.padding(start = 50.dp))

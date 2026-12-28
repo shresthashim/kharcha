@@ -4,11 +4,16 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import java.time.Instant
@@ -52,7 +57,10 @@ fun AccessButton(granted: Boolean) {
 }
 
 @Composable
-fun Tracking(access: Access, connection: Connection) {
+fun Tracking(
+    access: Access, connection: Connection, bankAlertApp: String? = null,
+    changeBankAlerts: (String?) -> Unit = {}
+) {
     Emblem(R.drawable.ic_activity to Accent.MINT, 52.dp)
     Spacer(Modifier.height(12.dp))
     Title(stringResource(R.string.tracking))
@@ -63,23 +71,110 @@ fun Tracking(access: Access, connection: Connection) {
     if (connection.recoveryFailed) Text("Could not check active notifications", color = MaterialTheme.colorScheme.error)
     if (connection.captureFailed) Text("A notification could not be processed", color = MaterialTheme.colorScheme.error)
     for (source in Source.providers) {
+        if (source == Source.BANK && (bankAlertApp != null || source !in access.available)) continue
         Spacer(Modifier.height(12.dp))
         SurfaceGroup {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SourceMark(source, 28.dp)
-                    Text(source.label, style = MaterialTheme.typography.titleMedium)
+                    Text(if (source == Source.BANK) "NIC ASIA MoBank" else source.label,
+                        Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    if (source in access.available) NotificationSettings(source.app, source.label, compact = true)
                 }
                 Fact("App status", if (source in access.available) "Installed" else "Unavailable")
                 Fact("Last detection", connection.lastSeen[source]?.let(::recordedTime) ?: "None yet")
             }
         }
     }
+    Spacer(Modifier.height(12.dp))
+    BankAlerts(access, connection, bankAlertApp, changeBankAlerts)
     Spacer(Modifier.height(16.dp))
     Caption(stringResource(R.string.access_scope))
     Spacer(Modifier.height(12.dp))
     Caption(stringResource(R.string.coverage))
     Spacer(Modifier.height(16.dp))
     AccessButton(access.granted)
+}
+
+@Composable
+private fun NotificationSettings(app: String, label: String, compact: Boolean = false) {
+    val context = LocalContext.current
+    var unavailable by remember(app) { mutableStateOf(false) }
+    val title = stringResource(R.string.provider_settings, label)
+    val open: () -> Unit = {
+        try {
+            context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, app))
+        } catch (_: ActivityNotFoundException) {
+            unavailable = true
+        } catch (_: SecurityException) {
+            unavailable = true
+        }
+    }
+    if (compact) {
+        IconButton(onClick = open) {
+            Symbol(R.drawable.ic_settings_2, 20.dp, MaterialTheme.colorScheme.onSurfaceVariant, title)
+        }
+    } else Link(title, open)
+    if (unavailable) AlertDialog(
+        onDismissRequest = { unavailable = false },
+        text = { Text(stringResource(R.string.provider_unavailable, label)) },
+        confirmButton = { Link("OK") { unavailable = false } }
+    )
+}
+
+@Composable
+private fun BankAlerts(access: Access, connection: Connection, approved: String?, change: (String?) -> Unit) {
+    val app = access.messagingApp
+    val enabled = approved != null
+    val available = app != null && access.granted
+    var confirming by remember(app, access.granted, approved) { mutableStateOf(false) }
+    SurfaceGroup {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                    value = enabled, role = Role.Switch, enabled = enabled || available,
+                    onValueChange = { if (it) confirming = true else change(null) }
+                ),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (enabled || Source.BANK !in access.available) SourceMark(Source.BANK, 28.dp)
+                Text(stringResource(R.string.alert_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Switch(checked = enabled, onCheckedChange = null, enabled = enabled || available)
+            }
+            Caption(stringResource(R.string.alert_summary))
+            val hint = when {
+                enabled && approved != app -> R.string.alert_paused
+                app == null -> R.string.alert_unavailable
+                !access.granted -> R.string.alert_access
+                !enabled -> null
+                !connection.connected -> R.string.alert_disconnected
+                connection.lastBankAlert == null -> R.string.alert_waiting
+                else -> null
+            }
+            if (hint != null) {
+                Spacer(Modifier.height(8.dp))
+                Caption(stringResource(hint))
+            }
+            if (enabled && approved == app) {
+                connection.lastBankAlert?.let { Fact(stringResource(R.string.alert_detected), recordedTime(it)) }
+                NotificationSettings(app, "Messaging app")
+            }
+        }
+    }
+    if (confirming && app != null && available) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.alert_confirm)) },
+            text = { Text(stringResource(R.string.alert_consent, app), Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = {
+                Link(stringResource(R.string.alert_enable)) {
+                    confirming = false
+                    change(app)
+                }
+            },
+            dismissButton = { Link("Cancel") { confirming = false } }
+        )
+    }
 }

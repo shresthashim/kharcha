@@ -2,6 +2,10 @@
     <queries>
         <package android:name="com.f1soft.esewa" />
         <package android:name="com.f1soft.nicasiamobilebanking" />
+        <!-- Lets Android identify the current default messaging app. No SMS receiver. -->
+        <intent>
+            <action android:name="android.provider.Telephony.SMS_DELIVER" />
+        </intent>
     </queries>
 
     <application

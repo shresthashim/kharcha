@@ -2,9 +2,31 @@ package np.kharcha
 
 import java.text.Normalizer
 
-internal inline fun readApproved(packageName: String, time: Long, content: () -> String?): Detection? {
-    val source = Source.approved(packageName) ?: return null
-    return Parser.parse(source, time, content() ?: return null)
+internal fun providerPreview(source: Source, postedAt: Long, title: String, short: String, big: String): Detection? {
+    if (!Parser.safePreview(title) || !Parser.safePreview(short) || !Parser.safePreview(big)) return null
+    val body = big.ifBlank { short }.trim()
+    val heading = title.trim()
+    // eSewa can repeat the same transaction in the title, collapsed and expanded previews.
+    val text = when {
+        body.startsWith(heading, ignoreCase = true) -> body
+        body.isEmpty() -> heading
+        else -> "$heading $body"
+    }
+    val parsed = Parser.parse(source, postedAt, text) ?: return null
+    if (big.isNotBlank() && short.isNotBlank() && big != short) {
+        val collapsed = Parser.parse(source, postedAt, short)
+        if (collapsed != null && (collapsed.value != parsed.value || collapsed.kind.incoming != parsed.kind.incoming ||
+                (collapsed.reference.isNotEmpty() && parsed.reference.isNotEmpty() &&
+                    !collapsed.reference.equals(parsed.reference, true)))
+        ) return null
+    }
+    if (source == Source.BANK) {
+        // Identically formatted direct and messaging alerts share the bank time even if delivered late.
+        BankAlert.parse(body, postedAt)?.let {
+            if (it.value == parsed.value && it.kind.incoming == parsed.kind.incoming) return it
+        }
+    }
+    return parsed
 }
 
 internal interface ProviderParser {
@@ -13,10 +35,10 @@ internal interface ProviderParser {
 
 private object WalletParser : ProviderParser {
     override fun classify(text: String, incoming: Boolean) = when {
-        incoming && Regex("""\b(load(?:ed)?|top[ -]?up|nic asia)\b|लोड""").containsMatchIn(text) -> Kind.LOAD
+        incoming && Regex("""\b(load(?:ed)?|top[ -]?up|nic asia|from (?:your )?bank)\b|लोड""").containsMatchIn(text) -> Kind.LOAD
         !incoming && "nic asia" in text && ("own" in text || "self" in text) -> Kind.REMIT
         !incoming && "qr" in text -> Kind.QR
-        !incoming && ("transfer" in text || "sent" in text) -> Kind.WALLET_TRANSFER
+        !incoming && ("transfer" in text || "sent" in text || "send money" in text) -> Kind.WALLET_TRANSFER
         incoming -> Kind.INCOME
         else -> Kind.PAYMENT
     }
@@ -43,6 +65,7 @@ object Parser {
             """incomplete|fail|declin|unsuccess|\bpend(?:ing)?\b|process(?:ing)?\b|request|revers|cancel|reject|""" +
             """\b(?:not|never|will|soon|might|could|would|should|if|due|expired|initiated|awaiting)\b|""" +
             """may (?:get|be|receive)|couldn|wasn|hasn|haven['’]t|isn['’]t|didn['’]t|scheduled|on hold|unauthori[sz]ed|""" +
+            """\b(?:reminder|upcoming|tomorrow|yesterday|last (?:week|month))\b|""" +
             """offer|cashback|reward|\b(?:win|won|bonus|voucher|prize|advertisement|discount|promo(?:tion(?:al)?)?|save|earn)\b|""" +
             """up to|please|click|https?://|www\.|[?]|""" +
             """ओटिपी|ओटीपी|ओ[. ]?ट[िी][. ]?पी|पासवर्ड|पिन कोड|असफल|अनुरोध|बाँकी छ|प्रक्रियामा|प्रमाणीकरण|छुट|गर्नुहोस्"""
@@ -60,6 +83,10 @@ object Parser {
     private val chargeLabel = Regex("""(?:\bfees?\b|\bcharge\b|शुल्क)\s*(?:of)?\s*[:=-]?\s*$""")
     private val credit = Regex("""\b(credited|received|loaded|deposited|refunded)\b|जम्मा भयो|प्राप्त भयो|लोड भयो""")
     private val debit = Regex("""\b(debited|paid|sent|withdrawn|charged|deducted|spent|transferred)\b|भुक्तानी भयो|काटियो|पठाइयो""")
+    private val transferFrom = Regex("""\btransferred (?:successfully )?from (?!your (?:esewa |wallet)|(?:my |the )?wallet\b)""")
+    private val walletLoad = Regex("""\b(?:load(?:ed)?|top[ -]?up)\b|लोड""")
+    private val walletPayment = Regex("""\b(?:made (?:a )?(?:successful )?payment|payment of .{1,40} to|send money to)\b""")
+    private val completed = Regex("""\b(successful(?:ly)?|completed)\b|सफल""")
     private val reference = Regex("""\b(?:ref(?:erence)?|txn|transaction)(?:\s*(?:id|no\.?))?\s*[:#-]\s*([a-z0-9-]{4,48})\b""", RegexOption.IGNORE_CASE)
     private val party = Regex("""\b(?:to|from|at)\s+([\p{L}][\p{L}\p{M} &'’-]{1,47}?)(?=\s+(?:ref|txn|on|via|for|bal|avl|available|fee|charge|npr|rs\b)|[.,;]|$)""", RegexOption.IGNORE_CASE)
 
@@ -97,12 +124,16 @@ object Parser {
             }
         }
         if (mentionsBalance.containsMatchIn(text) && balance == null) return null
-        val incoming = credit.containsMatchIn(text)
-        val outgoing = debit.containsMatchIn(text)
-        val complete = Regex("""\b(successful(?:ly)?|completed)\b|सफल""").containsMatchIn(text)
+        val wallet = source == Source.WALLET
+        // "Transferred from" describes the incoming leg in a wallet. Keep any separate debit verb.
+        val fromWalletSender = wallet && transferFrom.containsMatchIn(text)
+        val complete = completed.containsMatchIn(text)
+        val incoming = credit.containsMatchIn(text) || fromWalletSender
+        val outgoing = debit.containsMatchIn(if (fromWalletSender) text.replace(transferFrom, "") else text) ||
+            (wallet && complete && walletPayment.containsMatchIn(text) && !incoming)
         val refund = "refund" in text
-        val load = source == Source.WALLET && ("load" in text || "top up" in text)
-        if (!incoming && !outgoing && !(complete && Regex("payment|transfer|refund|load|top up|भुक्तानी").containsMatchIn(text))) return null
+        val load = wallet && walletLoad.containsMatchIn(text)
+        if (!incoming && !outgoing && !(complete && (load || Regex("payment|transfer|refund|load|top up|भुक्तानी").containsMatchIn(text)))) return null
         val provider = if (source == Source.BANK) BankParser else WalletParser
         val kind = when {
             value == null && fee != null && outgoing -> Kind.FEE
