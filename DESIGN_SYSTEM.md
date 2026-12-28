@@ -29,6 +29,7 @@ Manrope uses weights from 400 to 800 and tabular numbers. Right-align amounts an
 
 - Use a 4 dp spacing grid, 20 dp page margins and 48 dp minimum touch targets. Group related rows with subtle dividers. Use 14 dp control corners and 20 dp panels.
 - Show the empty ledger with an original mountain illustration. Only plot confirmed entries. Separate access, connection and last detection in Tracking health.
+- In [Tracking health](docs/screenshots/bank-alerts.png), keep each provider's settings next to its untinted mark. The [dark view](docs/screenshots/bank-alerts-night.png) uses the same switch and a separate text alert timestamp. Ask once before changing the bank source. Keep the switch reachable when detection pauses.
 - Show Cash, eSewa and NIC ASIA as direct choices for manual entries. Keep detected and imported sources fixed. Selecting entries shows checkboxes, a count and explicit edit and delete actions.
 - Pair each statement source with its mark and supported file types. Use one **Choose statements** action. In the [preview](docs/screenshots/provider-statement-night.png), show new amounts separately from skipped matches. Keep the confirmation count visible while the list scrolls and switch to full-width count rows for enlarged text.
 - Save stays above the keyboard. Below 224 dp of available height, the actions scroll with the form. Ignore repeated taps during submission and while a successful editor closes.

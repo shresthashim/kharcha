@@ -1,6 +1,6 @@
 # Import statements and export reports
 
-**[Kharcha 0.1.1](https://github.com/shresthashim/kharcha/releases/tag/v0.1.1)** imports eSewa Excel, NIC ASIA MoBank PDF and [Kharcha CSV](#prepare-a-kharcha-csv). If you see only **Choose CSV file**, [download the update](https://github.com/shresthashim/kharcha/releases/download/v0.1.1/Kharcha-0.1.1.apk) and install it over the signed app. Keep Kharcha installed to preserve your ledger. Check your version in **Settings → About Kharcha**.
+**[Kharcha 0.1.2](https://github.com/shresthashim/kharcha/releases/tag/v0.1.2)** imports eSewa Excel, NIC ASIA MoBank PDF and [Kharcha CSV](#prepare-a-kharcha-csv). If you see only **Choose CSV file**, [download the update](https://github.com/shresthashim/kharcha/releases/download/v0.1.2/Kharcha-0.1.2.apk) and install it over the signed app. Keep Kharcha installed to preserve your ledger. Check your version in **Settings → About Kharcha**.
 
 ## Import from your phone
 
@@ -83,6 +83,8 @@ Use PAYMENT, QR, BANK_TRANSFER or WALLET_TRANSFER for outbound spending. Use INC
 If the preview contains both new entries and known ones, tap **Show skipped matches** to inspect the matches. Repeated statements can overlap. A reference identifies a payment within its source and direction. Fees have their own identities. Conflicting amounts with the same reference need correction.
 
 The MoBank layout has no transaction ID. Kharcha uses the timestamp, debit, credit and resulting balance to identify a bank entry even if its page or row number changes. It discards the balance after computing the identifier. Reference-free CSV rows use the time, amount, source, type, normalized merchant and occurrence count. A close match can enter Review. Compare manual entries and different file formats carefully, since they may lack a shared identifier.
+
+If you use [NIC ASIA text alerts](README.md#optional-notification-tracking), a matching bank movement with the same second, amount and direction can appear under **Show skipped matches**. Different statement balances at that same instant retain separate identities. Compare the original report and your ledger if the times differ or several payments share an amount.
 
 The app checks the preview again inside the database transaction. If the set of new records changes, preview again. Repeated imports do not update tracking health. A deleted entry keeps an opaque replay marker. Imported records can be corrected or deleted like detected records.
 

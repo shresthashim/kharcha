@@ -10,7 +10,7 @@ Include Android version, device model, Kharcha version from Settings and whether
 
 ## Reproduction
 
-Give the shortest steps using invented merchants and NPR amounts. For tracking issues, include the access and listener states.
+Give the shortest steps using invented merchants and NPR amounts. For tracking issues, include the access and listener states, whether the preview was visible and which source posted it (eSewa, MoBank or the default messaging app). State whether NIC ASIA text alerts were enabled. Never paste an actual alert.
 
 ## Expected and actual result
 
